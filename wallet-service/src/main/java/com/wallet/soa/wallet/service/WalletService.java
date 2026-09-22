@@ -61,10 +61,19 @@ public class WalletService {
         return mapToResponse(wallet);
     }
 
+    @Transactional
     public WalletResponse getWalletByUserId(Long userId) {
-        Wallet wallet = walletRepository.findByUserId(userId)
-                .orElseThrow(() -> new IllegalArgumentException("Wallet not found for user ID: " + userId));
-        return mapToResponse(wallet);
+        // Auto-create wallet if it doesn't exist (covers admin and new users)
+        return walletRepository.findByUserId(userId)
+                .map(this::mapToResponse)
+                .orElseGet(() -> {
+                    log.info("No wallet found for user ID {}. Auto-creating with zero balance...", userId);
+                    return createWallet(WalletRequest.builder()
+                            .userId(userId)
+                            .currency("INR")
+                            .initialDeposit(BigDecimal.ZERO)
+                            .build());
+                });
     }
 
     public BalanceResponse getBalance(Long walletId) {

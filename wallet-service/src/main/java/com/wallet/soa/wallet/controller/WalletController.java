@@ -28,6 +28,27 @@ public class WalletController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
+    /** GET /api/wallets/my — current user's wallet */
+    @GetMapping("/my")
+    @Operation(summary = "Get my wallet", description = "Retrieves the wallet for the currently authenticated user")
+    public ResponseEntity<WalletResponse> getMyWallet(
+            @RequestHeader(value = "X-User-Id", required = false) Long userId
+    ) {
+        if (userId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        return ResponseEntity.ok(walletService.getWalletByUserId(userId));
+    }
+
+    /** GET /api/wallets/all — admin: list all wallets */
+    @GetMapping("/all")
+    @Operation(summary = "Admin: List all wallets (alias)", description = "Retrieves all wallets across the system")
+    public ResponseEntity<List<WalletResponse>> getAllWalletsAlias(
+            @RequestHeader(value = "X-User-Role", required = false) String role
+    ) {
+        return ResponseEntity.ok(walletService.getAllWallets());
+    }
+
     @GetMapping("/{walletId}")
     @Operation(summary = "Get wallet by ID", description = "Retrieves wallet details by wallet ID")
     public ResponseEntity<WalletResponse> getWalletById(@PathVariable Long walletId) {

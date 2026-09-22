@@ -69,9 +69,6 @@ export const Navbar = () => {
           <h2 style={{ fontSize: '1.2rem', fontWeight: 800, margin: 0, letterSpacing: '-0.03em', background: 'linear-gradient(135deg, #f8fafc, #94a3b8)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
             FinLedger
           </h2>
-          <span style={{ fontSize: '0.68rem', color: 'var(--accent-success)', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 700 }}>
-            Microservices SOA
-          </span>
         </div>
       </Link>
 

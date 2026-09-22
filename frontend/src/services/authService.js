@@ -2,7 +2,8 @@ import api from './api';
 
 export const authService = {
   login: async (email, password) => {
-    const response = await api.post('/api/auth/login', { email, password });
+    // Backend LoginRequest uses 'identifier' field (accepts email or username)
+    const response = await api.post('/api/auth/login', { identifier: email, password });
     return response.data;
   },
 

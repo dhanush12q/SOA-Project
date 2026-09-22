@@ -116,18 +116,7 @@ export const Sidebar = () => {
         )}
       </div>
 
-      {/* Microservice Architecture Status Card */}
-      <div className="glass-card" style={{ padding: '0.85rem', marginTop: '1.5rem', background: 'rgba(0, 0, 0, 0.2)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.4rem' }}>
-          <Activity size={14} color="var(--accent-success)" />
-          <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--accent-success)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-            System Resilient
-          </span>
-        </div>
-        <p style={{ fontSize: '0.72rem', color: 'var(--text-muted)', margin: 0, lineHeight: 1.3 }}>
-          Gateway: 8080 • JWT Auth • Distributed Ledger
-        </p>
-      </div>
+
     </aside>
   );
 };

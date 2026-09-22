@@ -21,6 +21,40 @@ public class UserController {
 
     private final UserService userService;
 
+    /** GET /api/users/profile — current user profile (called by frontend after login) */
+    @GetMapping("/profile")
+    @Operation(summary = "Get current user profile", description = "Returns profile for the currently authenticated user via X-User-Id header")
+    public ResponseEntity<UserProfileResponse> getMyProfile(
+            @RequestHeader(value = "X-User-Id", required = false) Long userId
+    ) {
+        if (userId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        return ResponseEntity.ok(userService.getUserById(userId));
+    }
+
+    /** PUT /api/users/profile — update current user profile */
+    @PutMapping("/profile")
+    @Operation(summary = "Update current user profile", description = "Updates profile for the currently authenticated user")
+    public ResponseEntity<UserProfileResponse> updateMyProfile(
+            @RequestHeader(value = "X-User-Id", required = false) Long userId,
+            @RequestBody UserProfileRequest request
+    ) {
+        if (userId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        return ResponseEntity.ok(userService.updateProfile(userId, request));
+    }
+
+    /** GET /api/users/all — admin: list all users */
+    @GetMapping("/all")
+    @Operation(summary = "Get all users (admin)", description = "Admin endpoint to list all user profiles")
+    public ResponseEntity<List<UserProfileResponse>> getAllUsers(
+            @RequestHeader(value = "X-User-Role", required = false) String role
+    ) {
+        return ResponseEntity.ok(userService.getAllUsers());
+    }
+
     @GetMapping("/{id}")
     @Operation(summary = "Get user profile by ID", description = "Retrieves user details and KYC status")
     public ResponseEntity<UserProfileResponse> getUserById(@PathVariable Long id) {
@@ -35,10 +69,9 @@ public class UserController {
 
     @GetMapping
     @Operation(summary = "Get all users", description = "Admin endpoint to list all user profiles")
-    public ResponseEntity<List<UserProfileResponse>> getAllUsers(
+    public ResponseEntity<List<UserProfileResponse>> getAllUsersLegacy(
             @RequestHeader(value = "X-User-Role", required = false) String role
     ) {
-        // Enforce Admin role if header is provided from Gateway
         if (role != null && !role.contains("ADMIN")) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
@@ -53,7 +86,7 @@ public class UserController {
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Update user profile", description = "Updates user contact details and information")
+    @Operation(summary = "Update user profile by ID", description = "Updates user contact details and information")
     public ResponseEntity<UserProfileResponse> updateProfile(
             @PathVariable Long id,
             @RequestBody UserProfileRequest request

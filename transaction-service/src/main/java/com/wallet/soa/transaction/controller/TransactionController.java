@@ -33,6 +33,27 @@ public class TransactionController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
+    /** GET /api/transactions/my — current user's transactions */
+    @GetMapping("/my")
+    @Operation(summary = "Get my transactions", description = "Retrieves all transactions for the currently authenticated user")
+    public ResponseEntity<List<TransactionResponse>> getMyTransactions(
+            @RequestHeader(value = "X-User-Id", required = false) Long userId
+    ) {
+        if (userId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        return ResponseEntity.ok(transactionService.getTransactionsByUserId(userId));
+    }
+
+    /** GET /api/transactions/all — admin: all transactions */
+    @GetMapping("/all")
+    @Operation(summary = "Admin: List all transactions", description = "Retrieves complete transaction log across the system")
+    public ResponseEntity<List<TransactionResponse>> getAllTransactionsAlias(
+            @RequestHeader(value = "X-User-Role", required = false) String role
+    ) {
+        return ResponseEntity.ok(transactionService.getAllTransactions());
+    }
+
     @GetMapping("/{id}")
     @Operation(summary = "Get transaction by ID", description = "Retrieves transaction details and status")
     public ResponseEntity<TransactionResponse> getTransactionById(@PathVariable String id) {

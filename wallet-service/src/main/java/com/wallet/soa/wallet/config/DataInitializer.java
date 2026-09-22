@@ -21,16 +21,23 @@ public class DataInitializer implements CommandLineRunner {
     @Override
     public void run(String... args) {
         if (walletRepository.count() == 0) {
-            log.info("Initializing Seed Wallets (Alice: ₹10,000, Bob: ₹5,000)...");
+            log.info("Initializing Seed Wallets (Admin: ₹50,000 | Alice: ₹10,000 | Bob: ₹5,000)...");
 
-            // Wallet A for User 2 (Alice) with ₹10,000
+            // Wallet for User 1 (Admin) with ₹50,000
+            walletService.createWallet(WalletRequest.builder()
+                    .userId(1L)
+                    .currency("INR")
+                    .initialDeposit(new BigDecimal("50000.00"))
+                    .build());
+
+            // Wallet for User 2 (Alice) with ₹10,000
             walletService.createWallet(WalletRequest.builder()
                     .userId(2L)
                     .currency("INR")
                     .initialDeposit(new BigDecimal("10000.00"))
                     .build());
 
-            // Wallet B for User 3 (Bob) with ₹5,000
+            // Wallet for User 3 (Bob) with ₹5,000
             walletService.createWallet(WalletRequest.builder()
                     .userId(3L)
                     .currency("INR")
