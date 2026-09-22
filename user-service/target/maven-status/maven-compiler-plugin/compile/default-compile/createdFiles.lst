@@ -1,0 +1,16 @@
+com\wallet\soa\user\UserServiceApplication.class
+com\wallet\soa\user\service\UserService.class
+com\wallet\soa\user\dto\UserProfileResponse$UserProfileResponseBuilder.class
+com\wallet\soa\user\config\OpenApiConfig.class
+com\wallet\soa\user\dto\UserProfileRequest$UserProfileRequestBuilder.class
+com\wallet\soa\user\dto\UserProfileResponse.class
+com\wallet\soa\user\dto\ErrorResponse$ErrorResponseBuilder.class
+com\wallet\soa\user\config\DataInitializer.class
+com\wallet\soa\user\controller\UserController.class
+com\wallet\soa\user\dto\ErrorResponse.class
+com\wallet\soa\user\model\KycStatus.class
+com\wallet\soa\user\dto\UserProfileRequest.class
+com\wallet\soa\user\model\UserProfile$UserProfileBuilder.class
+com\wallet\soa\user\model\UserProfile.class
+com\wallet\soa\user\repository\UserProfileRepository.class
+com\wallet\soa\user\exception\GlobalExceptionHandler.class
