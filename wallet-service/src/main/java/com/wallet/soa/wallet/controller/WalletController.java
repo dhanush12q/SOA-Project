@@ -46,24 +46,57 @@ public class WalletController {
     public ResponseEntity<List<WalletResponse>> getAllWalletsAlias(
             @RequestHeader(value = "X-User-Role", required = false) String role
     ) {
+        if (role == null || !role.contains("ADMIN")) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
         return ResponseEntity.ok(walletService.getAllWallets());
     }
 
     @GetMapping("/{walletId}")
     @Operation(summary = "Get wallet by ID", description = "Retrieves wallet details by wallet ID")
-    public ResponseEntity<WalletResponse> getWalletById(@PathVariable Long walletId) {
+    public ResponseEntity<WalletResponse> getWalletById(
+            @PathVariable Long walletId,
+            @RequestHeader(value = "X-User-Id", required = false) Long authenticatedUserId,
+            @RequestHeader(value = "X-User-Role", required = false) String role
+    ) {
+        if (authenticatedUserId == null && (role == null || !role.contains("ADMIN"))) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        if (!isAuthorizedForWallet(walletId, authenticatedUserId, role)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
         return ResponseEntity.ok(walletService.getWalletById(walletId));
     }
 
     @GetMapping("/user/{userId}")
     @Operation(summary = "Get wallet by User ID", description = "Retrieves wallet details for the given user")
-    public ResponseEntity<WalletResponse> getWalletByUserId(@PathVariable Long userId) {
+    public ResponseEntity<WalletResponse> getWalletByUserId(
+            @PathVariable Long userId,
+            @RequestHeader(value = "X-User-Id", required = false) Long authenticatedUserId,
+            @RequestHeader(value = "X-User-Role", required = false) String role
+    ) {
+        if (authenticatedUserId == null && (role == null || !role.contains("ADMIN"))) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        if ((role == null || !role.contains("ADMIN")) && !userId.equals(authenticatedUserId)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
         return ResponseEntity.ok(walletService.getWalletByUserId(userId));
     }
 
     @GetMapping("/{walletId}/balance")
     @Operation(summary = "Get wallet balance", description = "Fetches the current real-time available balance")
-    public ResponseEntity<BalanceResponse> getBalance(@PathVariable Long walletId) {
+    public ResponseEntity<BalanceResponse> getBalance(
+            @PathVariable Long walletId,
+            @RequestHeader(value = "X-User-Id", required = false) Long authenticatedUserId,
+            @RequestHeader(value = "X-User-Role", required = false) String role
+    ) {
+        if (authenticatedUserId == null && (role == null || !role.contains("ADMIN"))) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        if (!isAuthorizedForWallet(walletId, authenticatedUserId, role)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
         return ResponseEntity.ok(walletService.getBalance(walletId));
     }
 
@@ -71,8 +104,16 @@ public class WalletController {
     @Operation(summary = "Deposit funds", description = "Adds funds to wallet balance safely")
     public ResponseEntity<WalletResponse> deposit(
             @PathVariable Long walletId,
-            @Valid @RequestBody DepositRequest request
+            @Valid @RequestBody DepositRequest request,
+            @RequestHeader(value = "X-User-Id", required = false) Long authenticatedUserId,
+            @RequestHeader(value = "X-User-Role", required = false) String role
     ) {
+        if (authenticatedUserId == null && (role == null || !role.contains("ADMIN"))) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        if (!isAuthorizedForWallet(walletId, authenticatedUserId, role)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
         return ResponseEntity.ok(walletService.deposit(walletId, request));
     }
 
@@ -80,8 +121,16 @@ public class WalletController {
     @Operation(summary = "Withdraw funds", description = "Deducts funds from wallet with non-negative balance validation")
     public ResponseEntity<WalletResponse> withdraw(
             @PathVariable Long walletId,
-            @Valid @RequestBody WithdrawRequest request
+            @Valid @RequestBody WithdrawRequest request,
+            @RequestHeader(value = "X-User-Id", required = false) Long authenticatedUserId,
+            @RequestHeader(value = "X-User-Role", required = false) String role
     ) {
+        if (authenticatedUserId == null && (role == null || !role.contains("ADMIN"))) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        if (!isAuthorizedForWallet(walletId, authenticatedUserId, role)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
         return ResponseEntity.ok(walletService.withdraw(walletId, request));
     }
 
@@ -105,7 +154,17 @@ public class WalletController {
 
     @GetMapping("/{walletId}/history")
     @Operation(summary = "Transaction history", description = "Lists recent wallet balance mutations")
-    public ResponseEntity<List<WalletTransaction>> getTransactionHistory(@PathVariable Long walletId) {
+    public ResponseEntity<List<WalletTransaction>> getTransactionHistory(
+            @PathVariable Long walletId,
+            @RequestHeader(value = "X-User-Id", required = false) Long authenticatedUserId,
+            @RequestHeader(value = "X-User-Role", required = false) String role
+    ) {
+        if (authenticatedUserId == null && (role == null || !role.contains("ADMIN"))) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        if (!isAuthorizedForWallet(walletId, authenticatedUserId, role)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
         return ResponseEntity.ok(walletService.getTransactionHistory(walletId));
     }
 
@@ -114,9 +173,24 @@ public class WalletController {
     public ResponseEntity<List<WalletResponse>> getAllWallets(
             @RequestHeader(value = "X-User-Role", required = false) String role
     ) {
-        if (role != null && !role.contains("ADMIN")) {
+        if (role == null || !role.contains("ADMIN")) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
         return ResponseEntity.ok(walletService.getAllWallets());
+    }
+
+    private boolean isAuthorizedForWallet(Long walletId, Long authenticatedUserId, String role) {
+        if (role != null && role.contains("ADMIN")) {
+            return true;
+        }
+        if (authenticatedUserId == null) {
+            return false;
+        }
+        try {
+            WalletResponse wallet = walletService.getWalletById(walletId);
+            return wallet.getUserId().equals(authenticatedUserId);
+        } catch (Exception e) {
+            return false;
+        }
     }
 }

@@ -52,18 +52,41 @@ public class UserController {
     public ResponseEntity<List<UserProfileResponse>> getAllUsers(
             @RequestHeader(value = "X-User-Role", required = false) String role
     ) {
+        if (role == null || !role.contains("ADMIN")) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
         return ResponseEntity.ok(userService.getAllUsers());
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "Get user profile by ID", description = "Retrieves user details and KYC status")
-    public ResponseEntity<UserProfileResponse> getUserById(@PathVariable Long id) {
+    public ResponseEntity<UserProfileResponse> getUserById(
+            @PathVariable Long id,
+            @RequestHeader(value = "X-User-Id", required = false) Long authenticatedUserId,
+            @RequestHeader(value = "X-User-Role", required = false) String role
+    ) {
+        if (authenticatedUserId == null && (role == null || !role.contains("ADMIN"))) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        if ((role == null || !role.contains("ADMIN")) && !id.equals(authenticatedUserId)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
         return ResponseEntity.ok(userService.getUserById(id));
     }
 
     @GetMapping("/by-email/{email}")
     @Operation(summary = "Get user profile by email", description = "Retrieves user details by email address")
-    public ResponseEntity<UserProfileResponse> getUserByEmail(@PathVariable String email) {
+    public ResponseEntity<UserProfileResponse> getUserByEmail(
+            @PathVariable String email,
+            @RequestHeader(value = "X-User-Email", required = false) String authenticatedEmail,
+            @RequestHeader(value = "X-User-Role", required = false) String role
+    ) {
+        if (authenticatedEmail == null && (role == null || !role.contains("ADMIN"))) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        if ((role == null || !role.contains("ADMIN")) && !email.equalsIgnoreCase(authenticatedEmail)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
         return ResponseEntity.ok(userService.getUserByEmail(email));
     }
 
@@ -72,7 +95,7 @@ public class UserController {
     public ResponseEntity<List<UserProfileResponse>> getAllUsersLegacy(
             @RequestHeader(value = "X-User-Role", required = false) String role
     ) {
-        if (role != null && !role.contains("ADMIN")) {
+        if (role == null || !role.contains("ADMIN")) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
         return ResponseEntity.ok(userService.getAllUsers());
@@ -89,14 +112,28 @@ public class UserController {
     @Operation(summary = "Update user profile by ID", description = "Updates user contact details and information")
     public ResponseEntity<UserProfileResponse> updateProfile(
             @PathVariable Long id,
-            @RequestBody UserProfileRequest request
+            @RequestBody UserProfileRequest request,
+            @RequestHeader(value = "X-User-Id", required = false) Long authenticatedUserId,
+            @RequestHeader(value = "X-User-Role", required = false) String role
     ) {
+        if (authenticatedUserId == null && (role == null || !role.contains("ADMIN"))) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        if ((role == null || !role.contains("ADMIN")) && !id.equals(authenticatedUserId)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
         return ResponseEntity.ok(userService.updateProfile(id, request));
     }
 
     @DeleteMapping("/{id}")
     @Operation(summary = "Deactivate user", description = "Deactivates a user profile")
-    public ResponseEntity<Void> deactivateUser(@PathVariable Long id) {
+    public ResponseEntity<Void> deactivateUser(
+            @PathVariable Long id,
+            @RequestHeader(value = "X-User-Role", required = false) String role
+    ) {
+        if (role == null || !role.contains("ADMIN")) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
         userService.deactivateUser(id);
         return ResponseEntity.noContent().build();
     }

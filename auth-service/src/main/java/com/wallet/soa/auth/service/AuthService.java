@@ -7,25 +7,41 @@ import com.wallet.soa.auth.model.User;
 import com.wallet.soa.auth.repository.RefreshTokenRepository;
 import com.wallet.soa.auth.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestTemplate;
 
 import java.time.Instant;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class AuthService {
 
     private final UserRepository userRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final RestTemplate restTemplate;
 
     @Value("${jwt.refreshExpirationMs:604800000}")
     private long refreshExpirationMs;
+
+    /** URL of the user-service; defaults to direct port, overridable via config or discovered dynamically */
+    @Value("${user-service.url:http://localhost:8082}")
+    private String userServiceUrl;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.springframework.cloud.client.discovery.DiscoveryClient discoveryClient;
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
@@ -48,6 +64,10 @@ public class AuthService {
                 .build();
 
         User savedUser = userRepository.save(user);
+
+        // Sync new user profile to user-service so admin "All Users" list is always current
+        syncUserToUserService(savedUser);
+
         String accessToken = jwtService.generateToken(savedUser);
         RefreshToken refreshToken = createRefreshToken(savedUser);
 
@@ -58,6 +78,45 @@ public class AuthService {
                 .expiresIn(jwtService.getExpirationMs() / 1000)
                 .user(mapToUserDto(savedUser))
                 .build();
+    }
+
+    private String resolveUserServiceBaseUrl() {
+        if (discoveryClient != null) {
+            try {
+                var instances = discoveryClient.getInstances("user-service");
+                if (instances != null && !instances.isEmpty()) {
+                    return instances.get(0).getUri().toString();
+                }
+            } catch (Exception e) {
+                log.debug("Discovery lookup failed, falling back to configured URL: {}", e.getMessage());
+            }
+        }
+        return userServiceUrl;
+    }
+
+    /**
+     * Pushes the newly registered user's profile to the user-service so that
+     * GET /api/users/all (used by Admin Dashboard) returns up-to-date data.
+     * This is fire-and-forget: a failure here must NOT roll back the registration.
+     */
+    private void syncUserToUserService(User savedUser) {
+        try {
+            Map<String, Object> payload = new HashMap<>();
+            payload.put("id", savedUser.getId());
+            payload.put("email", savedUser.getEmail());
+            payload.put("fullName", savedUser.getFullName());
+            payload.put("role", savedUser.getRole().name());
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            HttpEntity<Map<String, Object>> entity = new HttpEntity<>(payload, headers);
+
+            String targetBaseUrl = resolveUserServiceBaseUrl();
+            restTemplate.postForObject(targetBaseUrl + "/api/users", entity, Object.class);
+            log.info("Synced new user id={} to user-service via {}", savedUser.getId(), targetBaseUrl);
+        } catch (Exception ex) {
+            log.warn("Could not sync user id={} to user-service (non-fatal): {}", savedUser.getId(), ex.getMessage());
+        }
     }
 
     @Transactional

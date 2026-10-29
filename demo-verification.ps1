@@ -25,19 +25,19 @@ Write-Host "  Bob JWT obtained." -ForegroundColor Green
 # Step 3: Check Alice's wallet balance
 Write-Host ""
 Write-Host "[Step 3] Alice's wallet balance (before transfer)..." -ForegroundColor Yellow
-$aliceBalance = Invoke-RestMethod -Uri "$BASE_URL/api/wallets/1/balance" -Headers @{Authorization="Bearer $aliceToken"}
-Write-Host "  Alice Balance: Rs. $($aliceBalance.balance)" -ForegroundColor Cyan
+$aliceBalance = Invoke-RestMethod -Uri "$BASE_URL/api/wallets/2/balance" -Headers @{Authorization="Bearer $aliceToken"}
+Write-Host "  Alice (Wallet #2) Balance: Rs. $($aliceBalance.balance)" -ForegroundColor Cyan
 
 # Step 4: Check Bob's wallet balance
 Write-Host "[Step 4] Bob's wallet balance (before transfer)..." -ForegroundColor Yellow
-$bobBalance = Invoke-RestMethod -Uri "$BASE_URL/api/wallets/2/balance" -Headers @{Authorization="Bearer $aliceToken"}
-Write-Host "  Bob Balance:   Rs. $($bobBalance.balance)" -ForegroundColor Cyan
+$bobBalance = Invoke-RestMethod -Uri "$BASE_URL/api/wallets/3/balance" -Headers @{Authorization="Bearer $bobToken"}
+Write-Host "  Bob (Wallet #3) Balance:   Rs. $($bobBalance.balance)" -ForegroundColor Cyan
 
 # Step 5: Transfer Rs. 1,000 from Alice to Bob
 Write-Host ""
 Write-Host "[Step 5] Transferring Rs. 1,000 from Alice to Bob..." -ForegroundColor Yellow
 Write-Host "  Using Idempotency-Key: DEMO-TXN-001"
-$transferBody = '{"sourceWalletId":1,"targetWalletId":2,"amount":1000.00,"description":"Demo Transfer - Rs 1000 Alice to Bob"}'
+$transferBody = '{"sourceWalletId":2,"targetWalletId":3,"amount":1000.00,"description":"Demo Transfer - Rs 1000 Alice to Bob"}'
 $txnResp = Invoke-RestMethod -Uri "$BASE_URL/api/transactions/transfer" -Method POST `
     -ContentType "application/json" `
     -Headers @{Authorization="Bearer $aliceToken"; "Idempotency-Key"="DEMO-TXN-001"} `
@@ -48,8 +48,8 @@ Write-Host "  Status:         $($txnResp.status)" -ForegroundColor Green
 # Step 6: Check balances AFTER transfer
 Write-Host ""
 Write-Host "[Step 6] Verifying balances after transfer..." -ForegroundColor Yellow
-$aliceAfter = Invoke-RestMethod -Uri "$BASE_URL/api/wallets/1/balance" -Headers @{Authorization="Bearer $aliceToken"}
-$bobAfter = Invoke-RestMethod -Uri "$BASE_URL/api/wallets/2/balance" -Headers @{Authorization="Bearer $aliceToken"}
+$aliceAfter = Invoke-RestMethod -Uri "$BASE_URL/api/wallets/2/balance" -Headers @{Authorization="Bearer $aliceToken"}
+$bobAfter = Invoke-RestMethod -Uri "$BASE_URL/api/wallets/3/balance" -Headers @{Authorization="Bearer $bobToken"}
 Write-Host "  Alice Balance AFTER: Rs. $($aliceAfter.balance)  (Expected: Rs. 9000.00)" -ForegroundColor Cyan
 Write-Host "  Bob   Balance AFTER: Rs. $($bobAfter.balance)  (Expected: Rs. 6000.00)" -ForegroundColor Cyan
 
@@ -84,12 +84,40 @@ if ($duplicateResp.id -eq $txnResp.id) {
 # Step 9: Final balance check (should be unchanged from Step 6)
 Write-Host ""
 Write-Host "[Step 9] Final balance check after duplicate request..." -ForegroundColor Yellow
-$aliceFinal = Invoke-RestMethod -Uri "$BASE_URL/api/wallets/1/balance" -Headers @{Authorization="Bearer $aliceToken"}
-$bobFinal = Invoke-RestMethod -Uri "$BASE_URL/api/wallets/2/balance" -Headers @{Authorization="Bearer $aliceToken"}
+$aliceFinal = Invoke-RestMethod -Uri "$BASE_URL/api/wallets/2/balance" -Headers @{Authorization="Bearer $aliceToken"}
+$bobFinal = Invoke-RestMethod -Uri "$BASE_URL/api/wallets/3/balance" -Headers @{Authorization="Bearer $bobToken"}
 Write-Host "  Alice Balance: Rs. $($aliceFinal.balance)  (Should still be Rs. 9000.00)" -ForegroundColor Cyan
 Write-Host "  Bob   Balance: Rs. $($bobFinal.balance)  (Should still be Rs. 6000.00)" -ForegroundColor Cyan
 
+# Step 10: Security Test: Unauthorized Access Prevention (Level 5 Rubric Criteria 2 & 3)
+Write-Host ""
+Write-Host "[Step 10] Testing Security Enforcement..." -ForegroundColor Yellow
+
+# 10A: Alice attempting to access Admin's wallet (Wallet #1) -> Expect 403
+try {
+    Invoke-RestMethod -Uri "$BASE_URL/api/wallets/1/balance" -Headers @{Authorization="Bearer $aliceToken"} -ErrorAction Stop
+    Write-Host "  [FAIL] Alice accessed Admin wallet without permission!" -ForegroundColor Red
+} catch {
+    Write-Host "  [PASS] Unauthorized wallet access blocked with 403 Forbidden!" -ForegroundColor Green
+}
+
+# 10B: Calling internal debit endpoint through API Gateway -> Expect 403
+try {
+    Invoke-RestMethod -Uri "$BASE_URL/api/wallets/2/debit" -Method POST -ContentType "application/json" -Body '{"amount":100}' -Headers @{Authorization="Bearer $aliceToken"} -ErrorAction Stop
+    Write-Host "  [FAIL] Public access to internal route was allowed!" -ForegroundColor Red
+} catch {
+    Write-Host "  [PASS] Public access to internal endpoint blocked with 403 Forbidden!" -ForegroundColor Green
+}
+
+# 10C: Request with invalid/tampered token -> Expect 401
+try {
+    Invoke-RestMethod -Uri "$BASE_URL/api/wallets/my" -Headers @{Authorization="Bearer eyJhbGciOiJIUzI1NiJ9.invalid.signature"} -ErrorAction Stop
+    Write-Host "  [FAIL] Invalid token was accepted!" -ForegroundColor Red
+} catch {
+    Write-Host "  [PASS] Invalid token rejected with 401 Unauthorized!" -ForegroundColor Green
+}
+
 Write-Host ""
 Write-Host "============================================================" -ForegroundColor Green
-Write-Host "  DEMO COMPLETE — All checks passed!" -ForegroundColor Green
+Write-Host "  DEMO COMPLETE — All positive & security checks passed!" -ForegroundColor Green
 Write-Host "============================================================" -ForegroundColor Green

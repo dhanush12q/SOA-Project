@@ -143,9 +143,9 @@ Run the automated startup script that launches all 8 services and the React fron
 
 | Role | Name | Email | Password | Initial Seed Wallet |
 |---|---|---|---|---|
-| **User A** | Alice Sharma | `alice@example.com` | `Alice@123` | Wallet #1 (₹10,000.00) |
-| **User B** | Bob Verma | `bob@example.com` | `Bob@123` | Wallet #2 (₹5,000.00) |
-| **Admin** | System Admin | `admin@example.com` | `Admin@123` | Administrator Privileges |
+| **Admin** | System Admin | `admin@example.com` | `Admin@123` | Wallet #1 (₹50,000.00) & Administrator Privileges |
+| **User A** | Alice Sharma | `alice@example.com` | `Alice@123` | Wallet #2 (₹10,000.00) |
+| **User B** | Bob Verma | `bob@example.com` | `Bob@123` | Wallet #3 (₹5,000.00) |
 
 ---
 

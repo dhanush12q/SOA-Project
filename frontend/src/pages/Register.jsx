@@ -55,8 +55,8 @@ export const Register = () => {
       };
 
       await register(payload);
-      setSuccess('Account created successfully! Redirecting to login...');
-      setTimeout(() => navigate('/login'), 2000);
+      setSuccess('Account created successfully! Redirecting to dashboard...');
+      setTimeout(() => navigate('/dashboard'), 1500);
     } catch (err) {
       setError(err.friendlyMessage || 'Registration failed. Email or username may already exist.');
     } finally {

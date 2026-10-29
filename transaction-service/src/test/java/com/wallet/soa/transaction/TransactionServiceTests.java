@@ -92,4 +92,66 @@ class TransactionServiceTests {
 
         assertThrows(IllegalArgumentException.class, () -> transactionService.transfer(request, null));
     }
+
+    @Test
+    void testNegativeOrZeroAmountRejection() {
+        TransferRequest zeroReq = TransferRequest.builder()
+                .sourceWalletId(1L)
+                .targetWalletId(2L)
+                .amount(BigDecimal.ZERO)
+                .build();
+        assertThrows(IllegalArgumentException.class, () -> transactionService.transfer(zeroReq, null));
+
+        TransferRequest negReq = TransferRequest.builder()
+                .sourceWalletId(1L)
+                .targetWalletId(2L)
+                .amount(new BigDecimal("-50.00"))
+                .build();
+        assertThrows(IllegalArgumentException.class, () -> transactionService.transfer(negReq, null));
+    }
+
+    @Test
+    void testUnauthorizedSourceWalletTransferThrowsSecurityException() {
+        TransferRequest request = TransferRequest.builder()
+                .sourceWalletId(1L) // Belongs to user 10
+                .targetWalletId(2L)
+                .amount(new BigDecimal("100.00"))
+                .build();
+
+        // User 20 attempts to transfer from wallet 1 (belonging to user 10)
+        assertThrows(SecurityException.class, () ->
+                transactionService.transfer(request, null, 20L, "ROLE_USER"));
+    }
+
+    @Test
+    void testAdminCanTransferOnBehalfOfUser() {
+        TransferRequest request = TransferRequest.builder()
+                .sourceWalletId(1L)
+                .targetWalletId(2L)
+                .amount(new BigDecimal("100.00"))
+                .build();
+
+        // Admin can execute transfers
+        TransactionResponse response = transactionService.transfer(request, null, 999L, "ROLE_ADMIN");
+        assertNotNull(response);
+        assertEquals(TransactionStatus.COMPLETED, response.getStatus());
+    }
+
+    @Test
+    void testTransferWhenCreditFailsTriggersCompensatingRefund() {
+        TransferRequest request = TransferRequest.builder()
+                .sourceWalletId(1L)
+                .targetWalletId(2L)
+                .amount(new BigDecimal("500.00"))
+                .description("Failure compensation test")
+                .build();
+
+        // Make credit fail to trigger compensation
+        doThrow(new RuntimeException("Credit failed - network error")).when(walletClient).credit(eq(2L), any());
+
+        assertThrows(RuntimeException.class, () -> transactionService.transfer(request, null));
+
+        // Verify compensating refund was issued to source wallet 1
+        verify(walletClient, atLeastOnce()).credit(eq(1L), argThat(dto -> dto.getTransactionId().endsWith("-REFUND")));
+    }
 }

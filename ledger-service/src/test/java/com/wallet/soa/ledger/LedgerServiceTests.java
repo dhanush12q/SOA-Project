@@ -85,4 +85,22 @@ class LedgerServiceTests {
 
         assertThrows(UnbalancedLedgerException.class, () -> ledgerService.recordDoubleEntry(request));
     }
+
+    @Test
+    void testAuditNonExistentTransaction() {
+        assertThrows(IllegalArgumentException.class, () -> ledgerService.auditTransaction("TXN-NON-EXISTENT-404"));
+    }
+
+    @Test
+    void testLedgerImmutabilityPreventUpdateAndDelete() {
+        com.wallet.soa.ledger.model.LedgerEntry entry = com.wallet.soa.ledger.model.LedgerEntry.builder()
+                .transactionId("TXN-IMMUTABLE-001")
+                .walletId(1L)
+                .entryType(EntryType.DEBIT)
+                .amount(new BigDecimal("100.00"))
+                .build();
+
+        assertThrows(IllegalStateException.class, entry::preventUpdate);
+        assertThrows(IllegalStateException.class, entry::preventDelete);
+    }
 }

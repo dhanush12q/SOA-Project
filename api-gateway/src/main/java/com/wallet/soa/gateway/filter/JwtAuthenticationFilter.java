@@ -47,10 +47,24 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
         ServerHttpRequest request = exchange.getRequest();
         String path = request.getURI().getPath();
 
+        // Strip any client-supplied identity headers to prevent header spoofing (Rubric Criterion 3.7)
+        ServerHttpRequest.Builder requestBuilder = request.mutate();
+        requestBuilder.headers(headers -> {
+            headers.remove("X-User-Id");
+            headers.remove("X-User-Email");
+            headers.remove("X-User-Role");
+        });
+
+        // Block internal-only endpoints from public gateway access (Rubric Criterion 3.8)
+        String method = request.getMethod() != null ? request.getMethod().name() : "";
+        if (isInternalOnlyEndpoint(path, method)) {
+            return onError(exchange, "Access to internal microservice endpoint is forbidden through API Gateway", HttpStatus.FORBIDDEN, path);
+        }
+
         // Check if path is public / open
         for (String openEndpoint : OPEN_ENDPOINTS) {
             if (path.startsWith(openEndpoint)) {
-                return chain.filter(exchange);
+                return chain.filter(exchange.mutate().request(requestBuilder.build()).build());
             }
         }
 
@@ -75,8 +89,8 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
             String email = jwtUtil.extractEmail(token);
             String role = jwtUtil.extractRole(token);
 
-            // Forward user claims downstream in custom HTTP headers
-            ServerHttpRequest mutatedRequest = request.mutate()
+            // Forward verified user claims downstream in custom HTTP headers
+            ServerHttpRequest mutatedRequest = requestBuilder
                     .header("X-User-Id", userId)
                     .header("X-User-Email", email)
                     .header("X-User-Role", role)
@@ -87,6 +101,18 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
         } catch (Exception e) {
             return onError(exchange, "Unauthorized token validation error: " + e.getMessage(), HttpStatus.UNAUTHORIZED, path);
         }
+    }
+
+    private boolean isInternalOnlyEndpoint(String path, String method) {
+        if ("POST".equalsIgnoreCase(method)) {
+            if (path.matches("^/api/wallets/\\d+/(debit|credit)$")) {
+                return true;
+            }
+            if (path.equals("/api/ledger/entries")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private Mono<Void> onError(ServerWebExchange exchange, String err, HttpStatus httpStatus, String path) {

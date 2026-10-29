@@ -91,7 +91,7 @@ public class WalletService {
         return walletRepository.findAll().stream().map(this::mapToResponse).toList();
     }
 
-    @Transactional(isolation = Isolation.SERIALIZABLE)
+    @Transactional
     public WalletResponse deposit(Long walletId, DepositRequest request) {
         if (request.getAmount() == null || request.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("Deposit amount must be strictly greater than 0");
@@ -114,7 +114,7 @@ public class WalletService {
         return mapToResponse(updated);
     }
 
-    @Transactional(isolation = Isolation.SERIALIZABLE)
+    @Transactional
     public WalletResponse withdraw(Long walletId, WithdrawRequest request) {
         if (request.getAmount() == null || request.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("Withdrawal amount must be strictly greater than 0");
@@ -142,7 +142,7 @@ public class WalletService {
         return mapToResponse(updated);
     }
 
-    @Transactional(isolation = Isolation.SERIALIZABLE)
+    @Transactional
     public WalletResponse debit(Long walletId, DebitCreditRequest request) {
         BigDecimal amount = request.getAmount().setScale(SCALE, ROUNDING);
 
@@ -164,7 +164,7 @@ public class WalletService {
         return mapToResponse(updated);
     }
 
-    @Transactional(isolation = Isolation.SERIALIZABLE)
+    @Transactional
     public WalletResponse credit(Long walletId, DebitCreditRequest request) {
         BigDecimal amount = request.getAmount().setScale(SCALE, ROUNDING);
 

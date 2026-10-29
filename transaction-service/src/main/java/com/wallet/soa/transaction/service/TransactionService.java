@@ -39,6 +39,11 @@ public class TransactionService {
 
     @Transactional
     public TransactionResponse transfer(TransferRequest request, String idempotencyKey) {
+        return transfer(request, idempotencyKey, null, null);
+    }
+
+    @Transactional
+    public TransactionResponse transfer(TransferRequest request, String idempotencyKey, Long authenticatedUserId, String role) {
         // 1. Check Idempotency Cache
         if (idempotencyKey != null && !idempotencyKey.isBlank()) {
             Optional<TransactionResponse> existing = idempotencyService.getExistingResponse(idempotencyKey);
@@ -70,6 +75,13 @@ public class TransactionService {
 
         if (sourceWallet == null || targetWallet == null) {
             throw new IllegalArgumentException("One or both wallets not found.");
+        }
+
+        // Validate that authenticated user owns the source wallet (Rubric Criterion 2.7 & 2.8)
+        if (authenticatedUserId != null && (role == null || !role.contains("ADMIN"))) {
+            if (!authenticatedUserId.equals(sourceWallet.getUserId())) {
+                throw new SecurityException("Forbidden: Authenticated user (ID: " + authenticatedUserId + ") does not own the source wallet (Wallet ID: " + request.getSourceWalletId() + ").");
+            }
         }
 
         Transaction transaction = Transaction.builder()

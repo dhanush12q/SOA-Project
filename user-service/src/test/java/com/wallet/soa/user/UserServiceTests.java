@@ -34,4 +34,44 @@ class UserServiceTests {
         UserProfileResponse fetched = userService.getUserById(100L);
         assertEquals("Profile Tester", fetched.getFullName());
     }
+
+    @Test
+    void testNonExistentUserThrowsException() {
+        assertThrows(IllegalArgumentException.class, () -> userService.getUserById(999999L));
+        assertThrows(IllegalArgumentException.class, () -> userService.getUserByEmail("doesnotexist@example.com"));
+    }
+
+    @Test
+    void testUpdateUserProfile() {
+        UserProfileRequest request = UserProfileRequest.builder()
+                .id(101L)
+                .email("update.tester@example.com")
+                .fullName("Original Name")
+                .phoneNumber("+91-1111122222")
+                .build();
+        userService.createOrUpdateProfile(request);
+
+        UserProfileRequest updateReq = UserProfileRequest.builder()
+                .fullName("Updated Name")
+                .phoneNumber("+91-3333344444")
+                .address("456 New Road")
+                .build();
+        UserProfileResponse updated = userService.updateProfile(101L, updateReq);
+        assertEquals("Updated Name", updated.getFullName());
+        assertEquals("+91-3333344444", updated.getPhoneNumber());
+    }
+
+    @Test
+    void testDeactivateUser() {
+        UserProfileRequest request = UserProfileRequest.builder()
+                .id(102L)
+                .email("deact.tester@example.com")
+                .fullName("Deact User")
+                .build();
+        userService.createOrUpdateProfile(request);
+
+        userService.deactivateUser(102L);
+        UserProfileResponse deactivated = userService.getUserById(102L);
+        assertFalse(deactivated.isActive());
+    }
 }

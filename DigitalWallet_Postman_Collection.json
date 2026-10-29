@@ -1,0 +1,358 @@
+{
+  "info": {
+    "name": "Digital Wallet System - SOA Project",
+    "description": "Complete API collection for the Fault-Tolerant Digital Wallet & Ledger System.\nBase URL: http://localhost:8080 (API Gateway)\n\nDEMO CREDENTIALS:\n- Admin: admin@example.com / Admin@123\n- Alice: alice@example.com / Alice@123\n- Bob:   bob@example.com   / Bob@123",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "BASE_URL", "value": "http://localhost:8080", "type": "string" },
+    { "key": "AUTH_TOKEN", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "1. AUTH SERVICE",
+      "item": [
+        {
+          "name": "Register New User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var resp = pm.response.json();",
+                  "if (resp.accessToken) {",
+                  "    pm.collectionVariables.set('AUTH_TOKEN', resp.accessToken);",
+                  "    console.log('Token saved: ' + resp.accessToken.substring(0,30) + '...');",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"John Doe\",\n  \"username\": \"johndoe\",\n  \"email\": \"john@example.com\",\n  \"password\": \"John@1234\",\n  \"role\": \"ROLE_USER\"\n}"
+            },
+            "url": { "raw": "{{BASE_URL}}/api/auth/register", "host": ["{{BASE_URL}}"], "path": ["api","auth","register"] }
+          }
+        },
+        {
+          "name": "Login as Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var resp = pm.response.json();",
+                  "if (resp.accessToken) {",
+                  "    pm.collectionVariables.set('AUTH_TOKEN', resp.accessToken);",
+                  "    pm.collectionVariables.set('REFRESH_TOKEN', resp.refreshToken);",
+                  "    console.log('Admin token saved!');",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"admin@example.com\",\n  \"password\": \"Admin@123\"\n}"
+            },
+            "url": { "raw": "{{BASE_URL}}/api/auth/login", "host": ["{{BASE_URL}}"], "path": ["api","auth","login"] }
+          }
+        },
+        {
+          "name": "Login as Alice",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var resp = pm.response.json();",
+                  "if (resp.accessToken) {",
+                  "    pm.collectionVariables.set('AUTH_TOKEN', resp.accessToken);",
+                  "    pm.collectionVariables.set('REFRESH_TOKEN', resp.refreshToken);",
+                  "    console.log('Alice token saved!');",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"alice@example.com\",\n  \"password\": \"Alice@123\"\n}"
+            },
+            "url": { "raw": "{{BASE_URL}}/api/auth/login", "host": ["{{BASE_URL}}"], "path": ["api","auth","login"] }
+          }
+        },
+        {
+          "name": "Login as Bob",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var resp = pm.response.json();",
+                  "if (resp.accessToken) {",
+                  "    pm.collectionVariables.set('AUTH_TOKEN', resp.accessToken);",
+                  "    pm.collectionVariables.set('REFRESH_TOKEN', resp.refreshToken);",
+                  "    console.log('Bob token saved!');",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"bob@example.com\",\n  \"password\": \"Bob@123\"\n}"
+            },
+            "url": { "raw": "{{BASE_URL}}/api/auth/login", "host": ["{{BASE_URL}}"], "path": ["api","auth","login"] }
+          }
+        },
+        {
+          "name": "Get Current User (me)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{AUTH_TOKEN}}" }],
+            "url": { "raw": "{{BASE_URL}}/api/auth/me", "host": ["{{BASE_URL}}"], "path": ["api","auth","me"] }
+          }
+        },
+        {
+          "name": "Refresh Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var resp = pm.response.json();",
+                  "if (resp.accessToken) { pm.collectionVariables.set('AUTH_TOKEN', resp.accessToken); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{REFRESH_TOKEN}}\"\n}"
+            },
+            "url": { "raw": "{{BASE_URL}}/api/auth/refresh", "host": ["{{BASE_URL}}"], "path": ["api","auth","refresh"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. USER SERVICE",
+      "item": [
+        {
+          "name": "Get My Profile",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{AUTH_TOKEN}}" }],
+            "url": { "raw": "{{BASE_URL}}/api/users/profile", "host": ["{{BASE_URL}}"], "path": ["api","users","profile"] }
+          }
+        },
+        {
+          "name": "Get All Users (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{AUTH_TOKEN}}" }],
+            "url": { "raw": "{{BASE_URL}}/api/users/all", "host": ["{{BASE_URL}}"], "path": ["api","users","all"] }
+          }
+        },
+        {
+          "name": "Update My Profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{AUTH_TOKEN}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Alice Sharma Updated\",\n  \"phoneNumber\": \"+91-9811223344\",\n  \"address\": \"42 Cyber City, Gurugram\"\n}"
+            },
+            "url": { "raw": "{{BASE_URL}}/api/users/profile", "host": ["{{BASE_URL}}"], "path": ["api","users","profile"] }
+          }
+        },
+        {
+          "name": "Get User by ID",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{AUTH_TOKEN}}" }],
+            "url": { "raw": "{{BASE_URL}}/api/users/1", "host": ["{{BASE_URL}}"], "path": ["api","users","1"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. WALLET SERVICE",
+      "item": [
+        {
+          "name": "Get My Wallet",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{AUTH_TOKEN}}" }],
+            "url": { "raw": "{{BASE_URL}}/api/wallets/my", "host": ["{{BASE_URL}}"], "path": ["api","wallets","my"] }
+          }
+        },
+        {
+          "name": "Get All Wallets (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{AUTH_TOKEN}}" }],
+            "url": { "raw": "{{BASE_URL}}/api/wallets/all", "host": ["{{BASE_URL}}"], "path": ["api","wallets","all"] }
+          }
+        },
+        {
+          "name": "Deposit Money",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{AUTH_TOKEN}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 5000.00,\n  \"description\": \"Salary deposit\"\n}"
+            },
+            "url": { "raw": "{{BASE_URL}}/api/wallets/deposit", "host": ["{{BASE_URL}}"], "path": ["api","wallets","deposit"] }
+          }
+        },
+        {
+          "name": "Withdraw Money",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{AUTH_TOKEN}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 500.00,\n  \"description\": \"ATM withdrawal\"\n}"
+            },
+            "url": { "raw": "{{BASE_URL}}/api/wallets/withdraw", "host": ["{{BASE_URL}}"], "path": ["api","wallets","withdraw"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. TRANSACTION SERVICE",
+      "item": [
+        {
+          "name": "Transfer Money (Alice to Bob)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{AUTH_TOKEN}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceWalletId\": 1,\n  \"targetWalletId\": 2,\n  \"amount\": 500.00,\n  \"description\": \"Payment to Bob\",\n  \"idempotencyKey\": \"transfer-alice-bob-001\"\n}"
+            },
+            "url": { "raw": "{{BASE_URL}}/api/transactions/transfer", "host": ["{{BASE_URL}}"], "path": ["api","transactions","transfer"] }
+          }
+        },
+        {
+          "name": "Get My Transactions",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{AUTH_TOKEN}}" }],
+            "url": { "raw": "{{BASE_URL}}/api/transactions/my", "host": ["{{BASE_URL}}"], "path": ["api","transactions","my"] }
+          }
+        },
+        {
+          "name": "Get All Transactions (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{AUTH_TOKEN}}" }],
+            "url": { "raw": "{{BASE_URL}}/api/transactions/all", "host": ["{{BASE_URL}}"], "path": ["api","transactions","all"] }
+          }
+        },
+        {
+          "name": "Get Transaction by ID",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{AUTH_TOKEN}}" }],
+            "url": { "raw": "{{BASE_URL}}/api/transactions/1", "host": ["{{BASE_URL}}"], "path": ["api","transactions","1"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. LEDGER SERVICE",
+      "item": [
+        {
+          "name": "Get All Ledger Entries (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{AUTH_TOKEN}}" }],
+            "url": { "raw": "{{BASE_URL}}/api/ledger/entries", "host": ["{{BASE_URL}}"], "path": ["api","ledger","entries"] }
+          }
+        },
+        {
+          "name": "Get Ledger Entries by Wallet ID",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{AUTH_TOKEN}}" }],
+            "url": { "raw": "{{BASE_URL}}/api/ledger/wallet/1", "host": ["{{BASE_URL}}"], "path": ["api","ledger","wallet","1"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. NOTIFICATION SERVICE",
+      "item": [
+        {
+          "name": "Get My Notifications",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{AUTH_TOKEN}}" }],
+            "url": { "raw": "{{BASE_URL}}/api/notifications/my", "host": ["{{BASE_URL}}"], "path": ["api","notifications","my"] }
+          }
+        },
+        {
+          "name": "Mark All Notifications as Read",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Authorization", "value": "Bearer {{AUTH_TOKEN}}" }],
+            "url": { "raw": "{{BASE_URL}}/api/notifications/read-all", "host": ["{{BASE_URL}}"], "path": ["api","notifications","read-all"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. HEALTH CHECKS",
+      "item": [
+        {
+          "name": "Eureka Dashboard",
+          "request": { "method": "GET", "url": { "raw": "http://localhost:8761", "host": ["http://localhost:8761"] } }
+        },
+        {
+          "name": "API Gateway Health",
+          "request": { "method": "GET", "url": { "raw": "http://localhost:8080/actuator/health", "host": ["http://localhost:8080"], "path": ["actuator","health"] } }
+        },
+        {
+          "name": "Auth Service Health",
+          "request": { "method": "GET", "url": { "raw": "http://localhost:8081/actuator/health", "host": ["http://localhost:8081"], "path": ["actuator","health"] } }
+        },
+        {
+          "name": "User Service Health",
+          "request": { "method": "GET", "url": { "raw": "http://localhost:8082/actuator/health", "host": ["http://localhost:8082"], "path": ["actuator","health"] } }
+        }
+      ]
+    }
+  ]
+}

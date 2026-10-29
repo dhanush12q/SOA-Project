@@ -27,9 +27,14 @@ public class TransactionController {
     public ResponseEntity<TransactionResponse> transfer(
             @Valid @RequestBody TransferRequest request,
             @Parameter(description = "Unique client-generated idempotency key (e.g. TXN-123456)")
-            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+            @RequestHeader(value = "X-User-Id", required = false) Long authenticatedUserId,
+            @RequestHeader(value = "X-User-Role", required = false) String role
     ) {
-        TransactionResponse response = transactionService.transfer(request, idempotencyKey);
+        if (authenticatedUserId == null && (role == null || !role.contains("ADMIN"))) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        TransactionResponse response = transactionService.transfer(request, idempotencyKey, authenticatedUserId, role);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
@@ -51,18 +56,46 @@ public class TransactionController {
     public ResponseEntity<List<TransactionResponse>> getAllTransactionsAlias(
             @RequestHeader(value = "X-User-Role", required = false) String role
     ) {
+        if (role == null || !role.contains("ADMIN")) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
         return ResponseEntity.ok(transactionService.getAllTransactions());
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "Get transaction by ID", description = "Retrieves transaction details and status")
-    public ResponseEntity<TransactionResponse> getTransactionById(@PathVariable String id) {
-        return ResponseEntity.ok(transactionService.getTransactionById(id));
+    public ResponseEntity<TransactionResponse> getTransactionById(
+            @PathVariable String id,
+            @RequestHeader(value = "X-User-Id", required = false) Long authenticatedUserId,
+            @RequestHeader(value = "X-User-Role", required = false) String role
+    ) {
+        if (authenticatedUserId == null && (role == null || !role.contains("ADMIN"))) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        TransactionResponse txn = transactionService.getTransactionById(id);
+        if (role == null || !role.contains("ADMIN")) {
+            boolean isParty = authenticatedUserId != null &&
+                    (authenticatedUserId.equals(txn.getSourceUserId()) || authenticatedUserId.equals(txn.getTargetUserId()));
+            if (!isParty) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            }
+        }
+        return ResponseEntity.ok(txn);
     }
 
     @GetMapping("/user/{userId}")
     @Operation(summary = "Get user transactions", description = "Retrieves all transfer transactions where the user was sender or recipient")
-    public ResponseEntity<List<TransactionResponse>> getTransactionsByUserId(@PathVariable Long userId) {
+    public ResponseEntity<List<TransactionResponse>> getTransactionsByUserId(
+            @PathVariable Long userId,
+            @RequestHeader(value = "X-User-Id", required = false) Long authenticatedUserId,
+            @RequestHeader(value = "X-User-Role", required = false) String role
+    ) {
+        if (authenticatedUserId == null && (role == null || !role.contains("ADMIN"))) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        if ((role == null || !role.contains("ADMIN")) && !userId.equals(authenticatedUserId)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
         return ResponseEntity.ok(transactionService.getTransactionsByUserId(userId));
     }
 
@@ -71,7 +104,7 @@ public class TransactionController {
     public ResponseEntity<List<TransactionResponse>> getAllTransactions(
             @RequestHeader(value = "X-User-Role", required = false) String role
     ) {
-        if (role != null && !role.contains("ADMIN")) {
+        if (role == null || !role.contains("ADMIN")) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
         return ResponseEntity.ok(transactionService.getAllTransactions());

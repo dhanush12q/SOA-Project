@@ -40,7 +40,15 @@ export const AuthProvider = ({ children }) => {
   };
 
   const register = async (userData) => {
-    return await authService.register(userData);
+    const response = await authService.register(userData);
+    const { accessToken, user: userInfo } = response;
+    if (accessToken && userInfo) {
+      localStorage.setItem('wallet_auth_token', accessToken);
+      localStorage.setItem('wallet_user_info', JSON.stringify(userInfo));
+      setToken(accessToken);
+      setUser(userInfo);
+    }
+    return response;
   };
 
   const logout = () => {

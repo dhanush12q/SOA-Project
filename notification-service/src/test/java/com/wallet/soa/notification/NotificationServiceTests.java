@@ -39,5 +39,14 @@ class NotificationServiceTests {
         assertFalse(list.isEmpty());
 
         notificationService.markAsRead(created.getId());
+        List<NotificationResponse> updatedList = notificationService.getNotificationsByUser(10L);
+        assertTrue(updatedList.stream().anyMatch(n -> n.getId().equals(created.getId()) && n.isReadStatus()));
+    }
+
+    @Test
+    void testNotificationForNonExistentUserReturnsEmptyList() {
+        List<NotificationResponse> list = notificationService.getNotificationsByUser(999999L);
+        assertNotNull(list);
+        assertTrue(list.isEmpty());
     }
 }

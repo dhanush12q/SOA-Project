@@ -56,7 +56,7 @@ public class LedgerController {
     public ResponseEntity<List<LedgerEntryResponse>> getAllEntries(
             @RequestHeader(value = "X-User-Role", required = false) String role
     ) {
-        if (role != null && !role.contains("ADMIN")) {
+        if (role == null || !role.contains("ADMIN")) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
         return ResponseEntity.ok(ledgerService.getAllEntries());

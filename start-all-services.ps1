@@ -10,27 +10,42 @@ Write-Host "  Fault-Tolerant Digital Wallet & Ledger System Startup"     -Foregr
 Write-Host "============================================================" -ForegroundColor Cyan
 Write-Host ""
 
-# ── Helper: launch a service in a new PowerShell window ──────────────────────
+# ── Helper: launch a service in background ────────────────────────────────────
 function Start-Service {
     param(
         [string]$Label,
         [string]$ServiceDir,
-        [int]   $WaitSec = 5
+        [string]$JarPattern,
+        [int]   $WaitSec = 3
     )
+    $jarItem = Get-Item "$ServiceDir\target\$JarPattern" -ErrorAction SilentlyContinue
+    if (-not $jarItem) {
+        Write-Host "  [ERROR] Jar not found for $Label in $ServiceDir\target!" -ForegroundColor Red
+        return
+    }
+    $jarPath = $jarItem.FullName
     Write-Host "  Starting $Label ..." -ForegroundColor Cyan
-    $cmd = "Set-Location '$ServiceDir'; Write-Host '$Label STARTING...' -ForegroundColor Green; & '$MVN' spring-boot:run"
-    Start-Process powershell -ArgumentList "-NoExit", "-Command", $cmd
+    Start-Process -FilePath "java" -ArgumentList "-jar", "`"$jarPath`"" -WorkingDirectory $ServiceDir
     if ($WaitSec -gt 0) { Start-Sleep -Seconds $WaitSec }
 }
+
+# ── Step 0: Stop any running Java microservice processes to release file locks ─
+Write-Host "[0/2] Stopping any existing Java microservice processes..." -ForegroundColor Yellow
+Get-Process java -ErrorAction SilentlyContinue | Stop-Process -Force
+Start-Sleep -Seconds 2
 
 # ── Step 1: Build ─────────────────────────────────────────────────────────────
 Write-Host "[1/2] Building all modules (skipping tests)..." -ForegroundColor Yellow
 Push-Location $BASE
 & $MVN clean install -DskipTests -q
 if ($LASTEXITCODE -ne 0) {
-    Write-Host "BUILD FAILED! Check errors above." -ForegroundColor Red
-    Pop-Location
-    exit 1
+    Write-Host "BUILD FAILED! Retrying with package (without clean)..." -ForegroundColor Yellow
+    & $MVN package -DskipTests -q
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "BUILD FAILED! Check errors above." -ForegroundColor Red
+        Pop-Location
+        exit 1
+    }
 }
 Pop-Location
 Write-Host "  Build successful!" -ForegroundColor Green
@@ -40,14 +55,14 @@ Write-Host ""
 Write-Host "[2/2] Starting microservices..." -ForegroundColor Yellow
 Write-Host ""
 
-Start-Service -Label "[1/8] Service Registry (Eureka)" -ServiceDir "$BASE\service-registry"  -WaitSec 20
-Start-Service -Label "[2/8] API Gateway"               -ServiceDir "$BASE\api-gateway"        -WaitSec 10
-Start-Service -Label "[3/8] Auth Service"              -ServiceDir "$BASE\auth-service"       -WaitSec 10
-Start-Service -Label "[4/8] User Service"              -ServiceDir "$BASE\user-service"       -WaitSec  5
-Start-Service -Label "[5/8] Wallet Service"            -ServiceDir "$BASE\wallet-service"     -WaitSec  5
-Start-Service -Label "[6/8] Transaction Service"       -ServiceDir "$BASE\transaction-service"-WaitSec  5
-Start-Service -Label "[7/8] Ledger Service"            -ServiceDir "$BASE\ledger-service"     -WaitSec  5
-Start-Service -Label "[8/8] Notification Service"      -ServiceDir "$BASE\notification-service"-WaitSec 5
+Start-Service -Label "[1/8] Service Registry (Eureka)" -ServiceDir "$BASE\service-registry"  -JarPattern "service-registry*.jar"  -WaitSec 15
+Start-Service -Label "[2/8] API Gateway"               -ServiceDir "$BASE\api-gateway"        -JarPattern "api-gateway*.jar"        -WaitSec 5
+Start-Service -Label "[3/8] Auth Service"              -ServiceDir "$BASE\auth-service"       -JarPattern "auth-service*.jar"       -WaitSec 5
+Start-Service -Label "[4/8] User Service"              -ServiceDir "$BASE\user-service"       -JarPattern "user-service*.jar"       -WaitSec 3
+Start-Service -Label "[5/8] Wallet Service"            -ServiceDir "$BASE\wallet-service"     -JarPattern "wallet-service*.jar"     -WaitSec 3
+Start-Service -Label "[6/8] Transaction Service"       -ServiceDir "$BASE\transaction-service"-JarPattern "transaction-service*.jar"-WaitSec 3
+Start-Service -Label "[7/8] Ledger Service"            -ServiceDir "$BASE\ledger-service"     -JarPattern "ledger-service*.jar"     -WaitSec 3
+Start-Service -Label "[8/8] Notification Service"      -ServiceDir "$BASE\notification-service"-JarPattern "notification-service*.jar"-WaitSec 3
 
 # ── Step 3: Start front-end ───────────────────────────────────────────────────
 Write-Host "  Starting React + Vite UI..." -ForegroundColor Cyan

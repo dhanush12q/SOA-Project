@@ -23,11 +23,16 @@ spring:
     openfeign:
       circuitbreaker:
         enabled: true
+      client:
+        config:
+          default:
+            connectTimeout: 5000
+            readTimeout: 5000
 
 eureka:
   client:
     service-url:
-      defaultZone: http://localhost:8761/eureka/
+      defaultZone: ${EUREKA_SERVER_URL:http://localhost:8761/eureka/}
   instance:
     prefer-ip-address: true
 
@@ -65,6 +70,14 @@ management:
     web:
       exposure:
         include: health,info,metrics,circuitbreakers,retries
+  endpoint:
+    health:
+      probes:
+        enabled: true
   health:
     circuitbreakers:
+      enabled: true
+    readinessstate:
+      enabled: true
+    livenessstate:
       enabled: true

@@ -86,7 +86,7 @@ public class NotificationController {
     public ResponseEntity<List<NotificationResponse>> getAllNotifications(
             @RequestHeader(value = "X-User-Role", required = false) String role
     ) {
-        if (role != null && !role.contains("ADMIN")) {
+        if (role == null || !role.contains("ADMIN")) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
         return ResponseEntity.ok(notificationService.getAllNotifications());

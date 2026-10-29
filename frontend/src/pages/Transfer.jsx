@@ -226,7 +226,7 @@ export const Transfer = () => {
                 disabled={transferring}
                 required
               />
-              <span className="form-hint">Tip: Use Wallet ID <strong>2</strong> for Bob in demo mode</span>
+              <span className="form-hint">Tip: Use Wallet ID <strong>3</strong> for Bob (₹5,000) in demo mode</span>
             </div>
 
             <div className="form-group">
