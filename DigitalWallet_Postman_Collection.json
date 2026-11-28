@@ -120,6 +120,33 @@
           }
         },
         {
+          "name": "Login as Dhanush",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var resp = pm.response.json();",
+                  "if (resp.accessToken) {",
+                  "    pm.collectionVariables.set('AUTH_TOKEN', resp.accessToken);",
+                  "    pm.collectionVariables.set('REFRESH_TOKEN', resp.refreshToken);",
+                  "    console.log('Dhanush token saved!');",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"dhanush@example.com\",\n  \"password\": \"Dhanush@123\"\n}"
+            },
+            "url": { "raw": "{{BASE_URL}}/api/auth/login", "host": ["{{BASE_URL}}"], "path": ["api","auth","login"] }
+          }
+        },
+        {
           "name": "Get Current User (me)",
           "request": {
             "method": "GET",
@@ -192,6 +219,22 @@
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{AUTH_TOKEN}}" }],
             "url": { "raw": "{{BASE_URL}}/api/users/1", "host": ["{{BASE_URL}}"], "path": ["api","users","1"] }
+          }
+        },
+        {
+          "name": "Get Dhanush by ID (User 4)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{AUTH_TOKEN}}" }],
+            "url": { "raw": "{{BASE_URL}}/api/users/4", "host": ["{{BASE_URL}}"], "path": ["api","users","4"] }
+          }
+        },
+        {
+          "name": "Get User by Email",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{AUTH_TOKEN}}" }],
+            "url": { "raw": "{{BASE_URL}}/api/users/by-email/dhanush@example.com", "host": ["{{BASE_URL}}"], "path": ["api","users","by-email","dhanush@example.com"] }
           }
         }
       ]
