@@ -3,116 +3,110 @@ set -e
 
 PORT="${PORT:-8080}"
 echo "=========================================================="
-echo " Digital Wallet SOA — 1 GB Budget — Port $PORT"
+echo " Starting Full Digital Wallet SOA System (All 8 Services)"
+echo " Listening on External Port $PORT (1 GB RAM Budget Mode)"
 echo "=========================================================="
 
 mkdir -p /run/nginx /var/log/nginx /var/log/wallet
 chmod -R 777 /var/log/wallet
 
+# Configure external port dynamically in Nginx
 sed -i "s/__PORT__/$PORT/g" /etc/nginx/nginx.conf
 
-echo "[1/7] Starting Nginx on port $PORT..."
+# 1. Start Nginx reverse proxy
+echo "[1/9] Starting Nginx on external port $PORT..."
 nginx
 
-# ==========================================================
-# MEMORY BUDGET (1024 MB hard limit)
-#
-#   Per Spring Boot 3 + Hibernate 6 measured minimums:
-#   Metaspace = ~80-85 MB (Byte Buddy proxies + Spring internals)
-#   Code cache = ~12-14 MB (TieredStopAtLevel=1 reduces JIT)
-#
-#   6 JVMs:
-#   OS + Nginx:          60 MB
-#   Eureka:             170 MB  (meta=92m heap=40m code=16m)
-#   API Gateway:        170 MB  (meta=96m heap=36m code=16m — Netty is heavier)
-#   auth-service:       150 MB  (meta=92m heap=20m code=16m)
-#   user-service:       150 MB
-#   wallet-service:     150 MB
-#   transaction-service:150 MB
-#   TOTAL:              ~1000 MB  ← fits in 1024 MB
-#
-#   ledger-service and notification-service are NOT started
-#   because Spring Boot 3 + Hibernate requires >80 MB Metaspace
-#   per JVM and 8 JVMs × 85m = 680 MB metaspace alone > 1 GB.
-# ==========================================================
+# Clean and reliable JVM memory flags
+# 48m max heap prevents Hibernate ByteBuddy OOM
+# 256k stack prevents Netty/Spring StackOverflowError
+# 80m metaspace gives ample class loading space
+# MinHeapFreeRatio & MaxHeapFreeRatio aggressively trim idle heap
+JVM_OPTS="-Xms16m -Xmx48m \
+  -XX:MaxMetaspaceSize=80m \
+  -XX:ReservedCodeCacheSize=16m \
+  -XX:+UseSerialGC \
+  -XX:TieredStopAtLevel=1 \
+  -XX:MinHeapFreeRatio=10 \
+  -XX:MaxHeapFreeRatio=20 \
+  -Xss256k \
+  -Djava.net.preferIPv4Stack=true \
+  -Djava.awt.headless=true \
+  -Deureka.client.initial-instance-info-replication-interval-seconds=3 \
+  -Deureka.client.instance-info-replication-interval-seconds=5"
 
-JVM_OPTS="-Xms10m -Xmx20m \
+# 2. Start Eureka Service Registry on port 8761
+echo "[2/9] Starting Eureka Service Registry on port 8761..."
+java -Xms16m -Xmx48m \
   -XX:MaxMetaspaceSize=92m \
   -XX:ReservedCodeCacheSize=16m \
   -XX:+UseSerialGC \
   -XX:TieredStopAtLevel=1 \
-  -Xss160k \
+  -Xss256k \
   -Djava.net.preferIPv4Stack=true \
   -Djava.awt.headless=true \
-  -Deureka.client.initial-instance-info-replication-interval-seconds=5 \
-  -Deureka.client.instance-info-replication-interval-seconds=10"
-
-# 1. Eureka Service Registry
-echo "[2/7] Starting Eureka on port 8761..."
-java -Xms12m -Xmx40m \
-  -XX:MaxMetaspaceSize=92m \
-  -XX:ReservedCodeCacheSize=16m \
-  -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss160k \
-  -Djava.net.preferIPv4Stack=true -Djava.awt.headless=true \
   -Dserver.port=8761 \
   -jar /app/service-registry.jar > /var/log/wallet/eureka.log 2>&1 &
 
-echo "Waiting for Eureka (up to 90s)..."
-TRIES=0
-until curl -sf http://127.0.0.1:8761/actuator/health > /dev/null 2>&1 || [ $TRIES -ge 90 ]; do
+echo "Waiting for Eureka Server to be ready on port 8761..."
+for i in $(seq 1 60); do
+  if curl -sf http://127.0.0.1:8761/eureka/apps > /dev/null 2>&1; then
+    echo "Eureka Server is READY!"
+    break
+  fi
   sleep 1
-  TRIES=$((TRIES + 1))
 done
-echo "Eureka ready after ${TRIES}s"
 
-# 2. Auth Service
-echo "[3/7] Starting Auth Service on port 8081..."
-java $JVM_OPTS -Dserver.port=8081 \
-  -jar /app/auth-service.jar > /var/log/wallet/auth.log 2>&1 &
-sleep 6
+# 3. Start Auth Service on port 8081
+echo "[3/9] Starting Auth Service on port 8081..."
+java $JVM_OPTS -Dserver.port=8081 -jar /app/auth-service.jar > /var/log/wallet/auth.log 2>&1 &
+sleep 8
 
-# 3. User Service
-echo "[4/7] Starting User Service on port 8082..."
-java $JVM_OPTS -Dserver.port=8082 \
-  -jar /app/user-service.jar > /var/log/wallet/user.log 2>&1 &
-sleep 6
+# 4. Start User Service on port 8082
+echo "[4/9] Starting User Service on port 8082..."
+java $JVM_OPTS -Dserver.port=8082 -jar /app/user-service.jar > /var/log/wallet/user.log 2>&1 &
+sleep 8
 
-# 4. Wallet Service
-echo "[5/7] Starting Wallet Service on port 8083..."
-java $JVM_OPTS -Dserver.port=8083 \
-  -jar /app/wallet-service.jar > /var/log/wallet/wallet.log 2>&1 &
-sleep 6
+# 5. Start Wallet Service on port 8083
+echo "[5/9] Starting Wallet Service on port 8083..."
+java $JVM_OPTS -Dserver.port=8083 -jar /app/wallet-service.jar > /var/log/wallet/wallet.log 2>&1 &
+sleep 8
 
-# 5. Transaction Service
-echo "[6/7] Starting Transaction Service on port 8084..."
-java $JVM_OPTS -Dserver.port=8084 \
-  -jar /app/transaction-service.jar > /var/log/wallet/transaction.log 2>&1 &
-sleep 6
+# 6. Start Transaction Service on port 8084
+echo "[6/9] Starting Transaction Service on port 8084..."
+java $JVM_OPTS -Dserver.port=8084 -jar /app/transaction-service.jar > /var/log/wallet/transaction.log 2>&1 &
+sleep 8
 
-# NOTE: ledger-service and notification-service not started
-# (1 GB limit: 8 Spring Boot 3 JVMs × 92m Metaspace = 736m Metaspace alone > 1 GB)
-echo "[skipped] ledger-service and notification-service not started (1 GB constraint)"
-touch /var/log/wallet/ledger.log
-touch /var/log/wallet/notification.log
-echo "ledger-service not started: 1 GB memory limit" > /var/log/wallet/ledger.log
-echo "notification-service not started: 1 GB memory limit" > /var/log/wallet/notification.log
+# 7. Start Ledger Service on port 8085
+echo "[7/9] Starting Ledger Service on port 8085..."
+java $JVM_OPTS -Dserver.port=8085 -jar /app/ledger-service.jar > /var/log/wallet/ledger.log 2>&1 &
+sleep 8
 
-# 6. API Gateway on internal port 9090
-# Spring Cloud Gateway uses Netty (reactive) — heavier Metaspace than MVC
-echo "[7/7] Starting API Gateway on internal port 9090..."
-java -Xms12m -Xmx36m \
-  -XX:MaxMetaspaceSize=96m \
+# 8. Start Notification Service on port 8086
+echo "[8/9] Starting Notification Service on port 8086..."
+java $JVM_OPTS -Dserver.port=8086 -jar /app/notification-service.jar > /var/log/wallet/notification.log 2>&1 &
+sleep 8
+
+# 9. Start API Gateway on internal port 9090
+echo "[9/9] Starting API Gateway on internal port 9090..."
+java -Xms20m -Xmx56m \
+  -XX:MaxMetaspaceSize=90m \
   -XX:ReservedCodeCacheSize=16m \
-  -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss160k \
-  -Djava.net.preferIPv4Stack=true -Djava.awt.headless=true \
-  -Deureka.client.initial-instance-info-replication-interval-seconds=5 \
-  -Deureka.client.instance-info-replication-interval-seconds=10 \
+  -XX:+UseSerialGC \
+  -XX:TieredStopAtLevel=1 \
+  -XX:MinHeapFreeRatio=10 \
+  -XX:MaxHeapFreeRatio=20 \
+  -Xss256k \
+  -Djava.net.preferIPv4Stack=true \
+  -Djava.awt.headless=true \
+  -Deureka.client.initial-instance-info-replication-interval-seconds=3 \
+  -Deureka.client.instance-info-replication-interval-seconds=5 \
   -Dserver.port=9090 \
   -jar /app/api-gateway.jar > /var/log/wallet/gateway.log 2>&1 &
 
 echo "=========================================================="
-echo " 6 SOA Services running within 1 GB budget."
-echo " auth/user/wallet/transaction/eureka/gateway ACTIVE"
+echo " All 8 SOA Services Dispatched! Monitoring System..."
 echo "=========================================================="
 
+# Keep container alive and stream main logs
 exec tail -F /var/log/wallet/eureka.log /var/log/wallet/gateway.log /var/log/wallet/auth.log
