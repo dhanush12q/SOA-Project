@@ -62,6 +62,10 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
         }
 
         // Check if path is public / open
+        if ("/".equals(path) || "/portal".equals(path) || "/app".equals(path) || "/status".equals(path) || "/favicon.ico".equals(path)) {
+            return chain.filter(exchange.mutate().request(requestBuilder.build()).build());
+        }
+
         for (String openEndpoint : OPEN_ENDPOINTS) {
             if (path.startsWith(openEndpoint)) {
                 return chain.filter(exchange.mutate().request(requestBuilder.build()).build());
