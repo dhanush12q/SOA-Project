@@ -1,21 +1,57 @@
-# ---- Build Stage ----
-FROM maven:3.9.6-eclipse-temurin-21 AS builder
+# ==========================================
+# Stage 1: Build React Frontend
+# ==========================================
+FROM node:20-alpine AS frontend-builder
+WORKDIR /app/frontend
+COPY frontend/package*.json ./
+RUN npm install
+COPY frontend/ ./
+RUN npm run build
 
+# ==========================================
+# Stage 2: Build All Spring Boot Microservices
+# ==========================================
+FROM maven:3.9.6-eclipse-temurin-21-alpine AS backend-builder
 WORKDIR /app
-
-# Copy everything at once (avoids COPY failures for missing individual files)
+COPY pom.xml .
+COPY service-registry/pom.xml service-registry/
+COPY api-gateway/pom.xml api-gateway/
+COPY auth-service/pom.xml auth-service/
+COPY user-service/pom.xml user-service/
+COPY wallet-service/pom.xml wallet-service/
+COPY transaction-service/pom.xml transaction-service/
+COPY ledger-service/pom.xml ledger-service/
+COPY notification-service/pom.xml notification-service/
 COPY . .
+RUN mvn clean package -DskipTests --no-transfer-progress -q
 
-# Build only api-gateway and its transitive dependencies, skip tests
-RUN mvn clean package -pl api-gateway -am -DskipTests --no-transfer-progress -q
-
-# ---- Runtime Stage ----
+# ==========================================
+# Stage 3: Unified All-in-One Runtime
+# ==========================================
 FROM eclipse-temurin:21-jre-alpine
+RUN apk add --no-cache nginx bash curl sed
 
 WORKDIR /app
 
-COPY --from=builder /app/api-gateway/target/api-gateway-*.jar app.jar
+# Copy all built microservice JARs
+COPY --from=backend-builder /app/service-registry/target/service-registry-*.jar /app/service-registry.jar
+COPY --from=backend-builder /app/auth-service/target/auth-service-*.jar /app/auth-service.jar
+COPY --from=backend-builder /app/user-service/target/user-service-*.jar /app/user-service.jar
+COPY --from=backend-builder /app/wallet-service/target/wallet-service-*.jar /app/wallet-service.jar
+COPY --from=backend-builder /app/transaction-service/target/transaction-service-*.jar /app/transaction-service.jar
+COPY --from=backend-builder /app/ledger-service/target/ledger-service-*.jar /app/ledger-service.jar
+COPY --from=backend-builder /app/notification-service/target/notification-service-*.jar /app/notification-service.jar
+COPY --from=backend-builder /app/api-gateway/target/api-gateway-*.jar /app/api-gateway.jar
 
+# Copy React frontend static production build
+COPY --from=frontend-builder /app/frontend/dist /usr/share/nginx/html
+
+# Copy Nginx configuration and entrypoint script
+COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
+COPY docker/entrypoint.sh /app/entrypoint.sh
+RUN chmod +x /app/entrypoint.sh
+
+ENV PORT=8080
 EXPOSE 8080
 
-ENTRYPOINT ["sh", "-c", "java -Dserver.port=${PORT:-8080} -Dspring.profiles.active=${SPRING_PROFILES_ACTIVE:-cloud} -jar app.jar"]
+ENTRYPOINT ["/app/entrypoint.sh"]

@@ -1,1 +1,1 @@
-web: java -Dserver.port=$PORT -Dspring.profiles.active=cloud -jar app.jar
+web: /app/entrypoint.sh
