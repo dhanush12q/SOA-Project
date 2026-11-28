@@ -31,7 +31,7 @@ nginx
 # Target RSS: ~105-115 MB each
 JVM_OPTS="-Xms8m -Xmx28m \
   -XX:MaxMetaspaceSize=64m \
-  -XX:ReservedCodeCacheSize=6m \
+  -XX:ReservedCodeCacheSize=16m \
   -XX:+UseSerialGC \
   -XX:TieredStopAtLevel=1 \
   -Xss160k \
