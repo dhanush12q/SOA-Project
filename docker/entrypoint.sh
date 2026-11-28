@@ -8,8 +8,8 @@ echo "=========================================================="
 
 mkdir -p /run/nginx /var/log/nginx
 
-# Configure Nginx port dynamically
-sed -i "s/__PORT__/$PORT/g" /etc/nginx/conf.d/default.conf
+# Configure Nginx port dynamically in the main nginx.conf
+sed -i "s/__PORT__/$PORT/g" /etc/nginx/nginx.conf
 
 # Start Nginx in background
 echo "[1/9] Starting Nginx Reverse Proxy & Frontend on port $PORT..."

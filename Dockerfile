@@ -52,7 +52,7 @@ COPY --from=backend-builder /app/api-gateway/target/api-gateway-*.jar /app/api-g
 COPY --from=frontend-builder /app/frontend/dist /usr/share/nginx/html
 
 # Copy Nginx configuration and entrypoint script
-COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
+COPY docker/nginx.conf /etc/nginx/nginx.conf
 COPY docker/entrypoint.sh /app/entrypoint.sh
 RUN chmod +x /app/entrypoint.sh
 
