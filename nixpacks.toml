@@ -1,0 +1,5 @@
+[phases.build]
+cmds = ["mvn clean package -DskipTests"]
+
+[start]
+cmd = "java -Dserver.port=$PORT -jar api-gateway/target/api-gateway-1.0.0-SNAPSHOT.jar"
