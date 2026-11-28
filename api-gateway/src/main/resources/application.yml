@@ -1,5 +1,5 @@
 server:
-  port: 8080
+  port: ${PORT:8080}
 
 spring:
   application:
@@ -83,6 +83,8 @@ management:
       probes:
         enabled: true
   health:
+    discovery:
+      enabled: false
     readinessstate:
       enabled: true
     livenessstate:
