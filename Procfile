@@ -1,1 +1,1 @@
-web: java -Dserver.port=$PORT -jar app.jar
+web: java -Dserver.port=$PORT -Dspring.profiles.active=cloud -jar app.jar

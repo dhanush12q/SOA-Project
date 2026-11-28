@@ -89,3 +89,49 @@ management:
       enabled: true
     livenessstate:
       enabled: true
+
+---
+# Cloud profile: used when SPRING_PROFILES_ACTIVE=cloud (Railway/Render)
+# Disables Eureka and uses direct URLs from environment variables
+spring:
+  config:
+    activate:
+      on-profile: cloud
+  cloud:
+    gateway:
+      routes:
+        - id: auth-service
+          uri: ${AUTH_SERVICE_URL:http://localhost:8081}
+          predicates:
+            - Path=/api/auth/**
+
+        - id: user-service
+          uri: ${USER_SERVICE_URL:http://localhost:8082}
+          predicates:
+            - Path=/api/users/**
+
+        - id: wallet-service
+          uri: ${WALLET_SERVICE_URL:http://localhost:8083}
+          predicates:
+            - Path=/api/wallets/**
+
+        - id: transaction-service
+          uri: ${TRANSACTION_SERVICE_URL:http://localhost:8084}
+          predicates:
+            - Path=/api/transactions/**
+
+        - id: ledger-service
+          uri: ${LEDGER_SERVICE_URL:http://localhost:8085}
+          predicates:
+            - Path=/api/ledger/**
+
+        - id: notification-service
+          uri: ${NOTIFICATION_SERVICE_URL:http://localhost:8086}
+          predicates:
+            - Path=/api/notifications/**
+
+eureka:
+  client:
+    enabled: false
+    register-with-eureka: false
+    fetch-registry: false
