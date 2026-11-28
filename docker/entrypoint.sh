@@ -23,11 +23,11 @@ nginx
 # ==========================================================
 
 # Lean JVM flags for microservices
-JVM_OPTS="-Xms24m -Xmx56m -XX:MaxMetaspaceSize=48m -XX:ReservedCodeCacheSize=16m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss256k -Djava.net.preferIPv4Stack=true -Deureka.client.initial-instance-info-replication-interval-seconds=5 -Deureka.client.instance-info-replication-interval-seconds=10"
+JVM_OPTS="-Xms24m -Xmx56m -XX:MaxMetaspaceSize=96m -XX:ReservedCodeCacheSize=20m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss256k -Djava.net.preferIPv4Stack=true -Deureka.client.initial-instance-info-replication-interval-seconds=5 -Deureka.client.instance-info-replication-interval-seconds=10"
 
 # 1. Start Eureka Service Registry first (needs more heap for the registry data structures)
 echo "[2/9] Starting Service Registry (Eureka on 8761)..."
-java -Xms32m -Xmx96m -XX:MaxMetaspaceSize=52m -XX:ReservedCodeCacheSize=20m \
+java -Xms32m -Xmx96m -XX:MaxMetaspaceSize=128m -XX:ReservedCodeCacheSize=24m \
   -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss256k -Djava.net.preferIPv4Stack=true \
   -Dserver.port=8761 \
   -jar /app/service-registry.jar > /var/log/wallet/eureka.log 2>&1 &
@@ -72,7 +72,7 @@ sleep 4
 
 # 8. Start API Gateway on INTERNAL port 9090 (Nginx proxies to it)
 echo "[9/9] Starting API Gateway on INTERNAL port 9090..."
-java -Xms28m -Xmx80m -XX:MaxMetaspaceSize=52m -XX:ReservedCodeCacheSize=20m \
+java -Xms28m -Xmx80m -XX:MaxMetaspaceSize=96m -XX:ReservedCodeCacheSize=24m \
   -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss256k -Djava.net.preferIPv4Stack=true \
   -Deureka.client.initial-instance-info-replication-interval-seconds=5 \
   -Deureka.client.instance-info-replication-interval-seconds=10 \
