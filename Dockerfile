@@ -13,6 +13,10 @@ RUN npm run build
 # ==========================================
 FROM maven:3.9.6-eclipse-temurin-21-alpine AS backend-builder
 WORKDIR /app
+
+# Cap Maven memory so Railway build container never hits OOM limit
+ENV MAVEN_OPTS="-Xms128m -Xmx512m -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
+
 COPY pom.xml .
 COPY service-registry/pom.xml service-registry/
 COPY api-gateway/pom.xml api-gateway/
@@ -23,7 +27,8 @@ COPY transaction-service/pom.xml transaction-service/
 COPY ledger-service/pom.xml ledger-service/
 COPY notification-service/pom.xml notification-service/
 COPY . .
-RUN mvn clean package -DskipTests --no-transfer-progress -q
+
+RUN mvn package -DskipTests --no-transfer-progress
 
 # ==========================================
 # Stage 3: Unified All-in-One Runtime
