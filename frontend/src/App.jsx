@@ -43,9 +43,12 @@ export const App = () => {
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
 
+          {/* Root: always go to login first unless already authenticated */}
+          <Route path="/" element={<Navigate to="/login" replace />} />
+
           {/* Protected Standard User Routes */}
           <Route element={<ProtectedRoute />}>
-            <Route path="/" element={<Navigate to="/dashboard" replace />} />
+
             <Route path="/dashboard" element={<AuthenticatedLayout><Dashboard /></AuthenticatedLayout>} />
             <Route path="/wallet" element={<AuthenticatedLayout><Wallet /></AuthenticatedLayout>} />
             <Route path="/transfer" element={<AuthenticatedLayout><Transfer /></AuthenticatedLayout>} />
