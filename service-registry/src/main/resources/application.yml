@@ -16,6 +16,7 @@ eureka:
   server:
     enable-self-preservation: false
     eviction-interval-timer-in-ms: 4000
+    response-cache-update-interval-ms: 2000
 
 management:
   endpoints:
