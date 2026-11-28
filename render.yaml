@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: api-gateway
+    runtime: java
+    plan: free
+    buildCommand: mvn clean package -DskipTests
+    startCommand: chmod +x start.sh && ./start.sh
+    envVars:
+      - key: JAVA_VERSION
+        value: 21
