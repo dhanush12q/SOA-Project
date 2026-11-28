@@ -15,7 +15,7 @@ sed -i "s/__PORT__/$PORT/g" /etc/nginx/nginx.conf
 echo "[1/9] Starting Nginx Reverse Proxy & Frontend on port $PORT..."
 nginx
 
-JVM_OPTS="-Xms32m -Xmx72m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss256k"
+JVM_OPTS="-Xms32m -Xmx72m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss256k -Djava.net.preferIPv4Stack=true"
 
 echo "[2/9] Starting Service Registry (Eureka on 8761)..."
 java $JVM_OPTS -Dserver.port=8761 -jar /app/service-registry.jar > /dev/null 2>&1 &
@@ -42,6 +42,6 @@ java $JVM_OPTS -Dserver.port=8086 -jar /app/notification-service.jar > /dev/null
 sleep 5
 
 echo "[9/9] Starting API Gateway on internal port 8080..."
-exec java -Xms64m -Xmx110m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss256k \
+exec java -Xms64m -Xmx110m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss256k -Djava.net.preferIPv4Stack=true \
   -Dserver.port=8080 \
   -jar /app/api-gateway.jar

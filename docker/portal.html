@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FinLedger — API Gateway & Services Portal</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card-bg: #151c2c;
+      --card-border: #232d42;
+      --primary: #3b82f6;
+      --accent: #10b981;
+      --text: #f3f4f6;
+      --text-muted: #9ca3af;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 24px; min-height: 100vh; }
+    .container { max-width: 1000px; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 30px; padding: 20px 0; border-bottom: 1px solid var(--card-border); }
+    .badge { display: inline-block; padding: 6px 14px; background: rgba(59, 130, 246, 0.15); color: var(--primary); border: 1px solid rgba(59,130,246,0.3); border-radius: 9999px; font-size: 13px; font-weight: 600; margin-bottom: 12px; }
+    h1 { font-size: 26px; font-weight: 700; color: #fff; margin-bottom: 8px; }
+    .subtitle { color: var(--text-muted); font-size: 14px; }
+    .action-btn { display: inline-block; padding: 10px 20px; background: var(--primary); color: white; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 14px; transition: background 0.2s; }
+    .action-btn:hover { background: #2563eb; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; margin-bottom: 30px; }
+    .card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 12px; padding: 20px; transition: transform 0.2s, border-color 0.2s; }
+    .card:hover { transform: translateY(-2px); border-color: var(--primary); }
+    .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .card-title { font-size: 17px; font-weight: 600; color: #fff; display: flex; align-items: center; gap: 8px; }
+    .port-tag { background: #1f2937; padding: 3px 8px; border-radius: 4px; font-size: 12px; font-family: monospace; color: #60a5fa; }
+    .card p { color: var(--text-muted); font-size: 13px; margin-bottom: 14px; line-height: 1.4; }
+    .card-link { display: inline-flex; align-items: center; gap: 6px; color: var(--primary); text-decoration: none; font-size: 14px; font-weight: 500; }
+    .card-link:hover { text-decoration: underline; color: #60a5fa; }
+    .creds-card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 12px; padding: 20px; margin-bottom: 24px; }
+    .creds-card h3 { font-size: 16px; margin-bottom: 12px; color: #fff; }
+    .creds-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .creds-table th, .creds-table td { padding: 8px 12px; text-align: left; border-bottom: 1px solid #1f2937; }
+    .creds-table th { color: var(--text-muted); font-weight: 500; }
+    .creds-table code { background: #1f2937; padding: 2px 6px; border-radius: 4px; font-family: monospace; color: #34d399; }
+    footer { text-align: center; color: var(--text-muted); font-size: 13px; padding-top: 20px; border-top: 1px solid var(--card-border); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <span class="badge">API GATEWAY & SERVICES PORTAL</span>
+      <h1>Fault-Tolerant Digital Wallet & Real-Time Financial Ledger</h1>
+      <p class="subtitle">Service-Oriented Architecture (SOA) Microservices Platform</p>
+    </header>
+    <div class="grid">
+      <div class="card" style="border-color: #3b82f6; background: rgba(59,130,246,0.06);">
+        <div class="card-header">
+          <span class="card-title">🌐 Web Frontend (React Application)</span>
+          <span class="port-tag">PORT 5173</span>
+        </div>
+        <p>Interactive single-page digital wallet application with live balance updates, money transfers, and transaction ledger.</p>
+        <a href="/login" class="action-btn" style="display: inline-block;">Open Web Application (Login) &rarr;</a>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">🧭 Service Registry (Eureka)</span>
+          <span class="port-tag">PORT 8761</span>
+        </div>
+        <p>Spring Cloud Netflix Eureka dashboard tracking heartbeats, service instances, and cluster health in real time.</p>
+        <a href="/eureka/" target="_blank" class="card-link">Open Eureka Dashboard &rarr;</a>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">🛡️ Auth Service (Swagger)</span>
+          <span class="port-tag">PORT 8081</span>
+        </div>
+        <p>JWT authentication, token issuance, refresh lifecycle, and user registration endpoints.</p>
+        <a href="/swagger/auth/swagger-ui.html" target="_blank" class="card-link">Open Auth Swagger &rarr;</a>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">👤 User Service (Swagger)</span>
+          <span class="port-tag">PORT 8082</span>
+        </div>
+        <p>User KYC verification, customer profiles, and personal identity records management.</p>
+        <a href="/swagger/user/swagger-ui.html" target="_blank" class="card-link">Open User Swagger &rarr;</a>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">💳 Wallet Service (Swagger)</span>
+          <span class="port-tag">PORT 8083</span>
+        </div>
+        <p>Pessimistic-locked balance checks, atomic debit/credit operations, and wallet lifecycle management.</p>
+        <a href="/swagger/wallet/swagger-ui.html" target="_blank" class="card-link">Open Wallet Swagger &rarr;</a>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">⚡ Transaction Service (Swagger)</span>
+          <span class="port-tag">PORT 8084</span>
+        </div>
+        <p>Distributed fund transfer orchestration with Resilience4j Circuit Breaker, Retry, and idempotency safeguards.</p>
+        <a href="/swagger/transaction/swagger-ui.html" target="_blank" class="card-link">Open Transaction Swagger &rarr;</a>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">📑 Ledger Service (Swagger)</span>
+          <span class="port-tag">PORT 8085</span>
+        </div>
+        <p>Double-entry bookkeeping journal entries, audit trail invariants (Debit = Credit), and immutability rules.</p>
+        <a href="/swagger/ledger/swagger-ui.html" target="_blank" class="card-link">Open Ledger Swagger &rarr;</a>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">🔔 Notification Service (Swagger)</span>
+          <span class="port-tag">PORT 8086</span>
+        </div>
+        <p>Real-time event logging, audit alerts, and customer transaction notifications.</p>
+        <a href="/swagger/notification/swagger-ui.html" target="_blank" class="card-link">Open Notification Swagger &rarr;</a>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">🚦 Gateway Actuator & Routes</span>
+          <span class="port-tag">PORT 8080</span>
+        </div>
+        <p>Spring Cloud Gateway live route locator metrics, filter definitions, and health probes.</p>
+        <a href="/actuator/gateway/routes" target="_blank" class="card-link">View Live Gateway Routes &rarr;</a>
+      </div>
+    </div>
+
+    <div class="creds-card">
+      <h3>🔑 Quick Demo Login Credentials</h3>
+      <table class="creds-table">
+        <thead>
+          <tr><th>Role</th><th>Name</th><th>Email</th><th>Password</th><th>Initial Balance</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Admin</td><td>System Admin</td><td><code>admin@example.com</code></td><td><code>Admin@123</code></td><td>₹50,000.00</td></tr>
+          <tr><td>User</td><td>Dhanush</td><td><code>dhanush@example.com</code></td><td><code>Dhanush@123</code></td><td>₹15,000.00</td></tr>
+          <tr><td>User</td><td>Alice Sharma</td><td><code>alice@example.com</code></td><td><code>Alice@123</code></td><td>₹10,000.00</td></tr>
+          <tr><td>User</td><td>Bob Verma</td><td><code>bob@example.com</code></td><td><code>Bob@123</code></td><td>₹5,000.00</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <footer>
+      FinLedger Distributed Architecture &bull; Spring Boot 3 &bull; Spring Cloud 2023 &bull; React 18
+    </footer>
+  </div>
+</body>
+</html>

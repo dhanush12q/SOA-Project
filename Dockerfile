@@ -48,8 +48,9 @@ COPY --from=backend-builder /app/ledger-service/target/ledger-service-*.jar /app
 COPY --from=backend-builder /app/notification-service/target/notification-service-*.jar /app/notification-service.jar
 COPY --from=backend-builder /app/api-gateway/target/api-gateway-*.jar /app/api-gateway.jar
 
-# Copy React frontend static production build
+# Copy React frontend static production build and API Portal
 COPY --from=frontend-builder /app/frontend/dist /usr/share/nginx/html
+COPY docker/portal.html /usr/share/nginx/html/portal.html
 
 # Copy Nginx configuration and entrypoint script
 COPY docker/nginx.conf /etc/nginx/nginx.conf
