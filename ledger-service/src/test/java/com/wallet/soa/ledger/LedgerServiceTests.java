@@ -7,6 +7,7 @@ import com.wallet.soa.ledger.dto.WalletLedgerSummary;
 import com.wallet.soa.ledger.exception.UnbalancedLedgerException;
 import com.wallet.soa.ledger.model.EntryType;
 import com.wallet.soa.ledger.service.LedgerService;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -17,6 +18,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
+@Tag("unit")
+@Tag("integration")
+@Tag("ledger")
 class LedgerServiceTests {
 
     @Autowired

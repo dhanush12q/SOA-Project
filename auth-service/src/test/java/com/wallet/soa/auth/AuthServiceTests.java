@@ -6,6 +6,7 @@ import com.wallet.soa.auth.dto.RegisterRequest;
 import com.wallet.soa.auth.model.Role;
 import com.wallet.soa.auth.service.AuthService;
 import com.wallet.soa.auth.service.JwtService;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -15,6 +16,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
 @ActiveProfiles("test")
+@Tag("unit")
+@Tag("security")
+@Tag("auth")
 class AuthServiceTests {
 
     @Autowired

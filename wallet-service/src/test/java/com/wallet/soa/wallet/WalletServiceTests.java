@@ -6,6 +6,7 @@ import com.wallet.soa.wallet.dto.WalletResponse;
 import com.wallet.soa.wallet.dto.WithdrawRequest;
 import com.wallet.soa.wallet.exception.InsufficientBalanceException;
 import com.wallet.soa.wallet.service.WalletService;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -15,6 +16,8 @@ import java.math.BigDecimal;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
+@Tag("unit")
+@Tag("wallet")
 class WalletServiceTests {
 
     @Autowired

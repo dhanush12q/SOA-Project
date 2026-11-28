@@ -10,6 +10,7 @@ import com.wallet.soa.transaction.dto.WalletDto;
 import com.wallet.soa.transaction.model.TransactionStatus;
 import com.wallet.soa.transaction.service.TransactionService;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,6 +25,8 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 @SpringBootTest
+@Tag("unit")
+@Tag("transaction")
 class TransactionServiceTests {
 
     @Autowired
@@ -52,6 +55,7 @@ class TransactionServiceTests {
     }
 
     @Test
+    @Tag("idempotency")
     void testSuccessfulTransferAndIdempotencyDeduplication() {
         TransferRequest request = TransferRequest.builder()
                 .sourceWalletId(1L)
@@ -83,6 +87,7 @@ class TransactionServiceTests {
     }
 
     @Test
+    @Tag("validation")
     void testSameSourceAndTargetRejection() {
         TransferRequest request = TransferRequest.builder()
                 .sourceWalletId(1L)
@@ -94,6 +99,7 @@ class TransactionServiceTests {
     }
 
     @Test
+    @Tag("validation")
     void testNegativeOrZeroAmountRejection() {
         TransferRequest zeroReq = TransferRequest.builder()
                 .sourceWalletId(1L)
@@ -111,6 +117,7 @@ class TransactionServiceTests {
     }
 
     @Test
+    @Tag("security")
     void testUnauthorizedSourceWalletTransferThrowsSecurityException() {
         TransferRequest request = TransferRequest.builder()
                 .sourceWalletId(1L) // Belongs to user 10
@@ -124,6 +131,7 @@ class TransactionServiceTests {
     }
 
     @Test
+    @Tag("security")
     void testAdminCanTransferOnBehalfOfUser() {
         TransferRequest request = TransferRequest.builder()
                 .sourceWalletId(1L)
@@ -138,6 +146,7 @@ class TransactionServiceTests {
     }
 
     @Test
+    @Tag("fault-tolerance")
     void testTransferWhenCreditFailsTriggersCompensatingRefund() {
         TransferRequest request = TransferRequest.builder()
                 .sourceWalletId(1L)

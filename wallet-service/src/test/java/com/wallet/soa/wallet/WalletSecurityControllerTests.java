@@ -6,6 +6,7 @@ import com.wallet.soa.wallet.dto.DepositRequest;
 import com.wallet.soa.wallet.dto.WalletResponse;
 import com.wallet.soa.wallet.dto.WithdrawRequest;
 import com.wallet.soa.wallet.service.WalletService;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -22,6 +23,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(WalletController.class)
+@Tag("security")
+@Tag("wallet")
 class WalletSecurityControllerTests {
 
     @Autowired
