@@ -1,3 +1,4 @@
+
 -- V1__create_user_tables.sql
 -- User Service Schema
 

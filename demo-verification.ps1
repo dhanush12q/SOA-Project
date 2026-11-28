@@ -119,5 +119,5 @@ try {
 
 Write-Host ""
 Write-Host "============================================================" -ForegroundColor Green
-Write-Host "  DEMO COMPLETE — All positive & security checks passed!" -ForegroundColor Green
+Write-Host "  DEMO COMPLETE: All positive and security checks passed!" -ForegroundColor Green
 Write-Host "============================================================" -ForegroundColor Green

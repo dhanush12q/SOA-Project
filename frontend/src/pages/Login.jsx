@@ -129,7 +129,7 @@ export const Login = () => {
             <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
               Academic Demonstration Accounts
             </span>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.5rem', marginTop: '0.65rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.4rem', marginTop: '0.65rem' }}>
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
@@ -145,6 +145,14 @@ export const Login = () => {
                 title="User B (₹5,000)"
               >
                 <User size={13} /> Bob
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => handleQuickLogin('dhanush@example.com', 'Password@123')}
+                title="Dhanush (₹15,000)"
+              >
+                <User size={13} /> Dhanush
               </button>
               <button
                 type="button"

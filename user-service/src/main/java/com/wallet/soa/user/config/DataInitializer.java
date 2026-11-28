@@ -56,6 +56,18 @@ public class DataInitializer implements CommandLineRunner {
                     .build();
             userProfileRepository.save(bob);
 
+            UserProfile dhanush = UserProfile.builder()
+                    .id(4L)
+                    .email("dhanush@example.com")
+                    .fullName("Dhanush")
+                    .phoneNumber("+91-9876500000")
+                    .address("India")
+                    .kycStatus(KycStatus.VERIFIED)
+                    .active(true)
+                    .role("ROLE_USER")
+                    .build();
+            userProfileRepository.save(dhanush);
+
             log.info("User profiles seeded successfully.");
         }
     }

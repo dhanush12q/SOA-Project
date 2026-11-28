@@ -44,6 +44,13 @@ public class DataInitializer implements CommandLineRunner {
                     .initialDeposit(new BigDecimal("5000.00"))
                     .build());
 
+            // Wallet for User 4 (Dhanush) with ₹15,000
+            walletService.createWallet(WalletRequest.builder()
+                    .userId(4L)
+                    .currency("INR")
+                    .initialDeposit(new BigDecimal("15000.00"))
+                    .build());
+
             log.info("Seed wallets created successfully.");
         }
     }

@@ -22,7 +22,7 @@ spring:
   cloud:
     openfeign:
       circuitbreaker:
-        enabled: true
+        enabled: false
       client:
         config:
           default:

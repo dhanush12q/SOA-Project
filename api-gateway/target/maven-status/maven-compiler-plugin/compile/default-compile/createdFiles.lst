@@ -1,3 +1,0 @@
-com\wallet\soa\gateway\filter\JwtAuthenticationFilter.class
-com\wallet\soa\gateway\ApiGatewayApplication.class
-com\wallet\soa\gateway\util\JwtUtil.class

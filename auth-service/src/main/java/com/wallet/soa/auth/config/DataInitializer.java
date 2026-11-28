@@ -55,7 +55,18 @@ public class DataInitializer implements CommandLineRunner {
                     .build();
             userRepository.save(userB);
 
-            log.info("Initialized default users: admin@example.com, alice@example.com, bob@example.com");
+            // User C (Dhanush)
+            User userDhanush = User.builder()
+                    .username("dhanush")
+                    .email("dhanush@example.com")
+                    .password(passwordEncoder.encode("Password@123"))
+                    .fullName("Dhanush")
+                    .role(Role.ROLE_USER)
+                    .enabled(true)
+                    .build();
+            userRepository.save(userDhanush);
+
+            log.info("Initialized default users: admin@example.com, alice@example.com, bob@example.com, dhanush@example.com");
         }
     }
 }

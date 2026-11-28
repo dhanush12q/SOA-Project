@@ -34,6 +34,10 @@ public class TransactionService {
     private final NotificationClient notificationClient;
     private final IdempotencyService idempotencyService;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private TransactionService self;
+
     private static final int SCALE = 4;
     private static final RoundingMode ROUNDING = RoundingMode.HALF_EVEN;
 
@@ -119,7 +123,7 @@ public class TransactionService {
             walletClient.credit(request.getTargetWalletId(), creditDto);
 
             // 5. Step 3: Record Double-Entry Ledger via Resilient Client
-            boolean ledgerRecorded = recordLedgerWithResilience(txnId, request.getSourceWalletId(), request.getTargetWalletId(), transferAmount, transaction.getDescription());
+            boolean ledgerRecorded = (self != null ? self : this).recordLedgerWithResilience(txnId, request.getSourceWalletId(), request.getTargetWalletId(), transferAmount, transaction.getDescription());
 
             if (ledgerRecorded) {
                 transaction.setStatus(TransactionStatus.COMPLETED);
@@ -131,7 +135,7 @@ public class TransactionService {
             TransactionResponse response = mapToResponse(saved);
 
             // 6. Step 4: Resilient Notification Dispatch
-            sendTransferNotifications(saved);
+            (self != null ? self : this).sendTransferNotifications(saved);
 
             // 7. Store Idempotency Completion
             if (idempotencyKey != null && !idempotencyKey.isBlank()) {
@@ -162,14 +166,24 @@ public class TransactionService {
                 transaction.setStatus(TransactionStatus.FAILED);
             }
 
-            transaction.setFailureReason(e.getMessage());
+            String errorMsg = e.getMessage();
+            if (e instanceof feign.FeignException fe && fe.contentUTF8() != null && !fe.contentUTF8().isBlank()) {
+                try {
+                    com.fasterxml.jackson.databind.JsonNode node = new com.fasterxml.jackson.databind.ObjectMapper().readTree(fe.contentUTF8());
+                    if (node.has("message")) {
+                        errorMsg = node.get("message").asText();
+                    }
+                } catch (Exception ignored) {}
+            }
+
+            transaction.setFailureReason(errorMsg != null ? errorMsg : e.getMessage());
             transactionRepository.save(transaction);
 
             if (idempotencyKey != null && !idempotencyKey.isBlank()) {
                 idempotencyService.recordFailed(idempotencyKey, txnId);
             }
 
-            throw new RuntimeException("Transfer execution failed: " + e.getMessage(), e);
+            throw new RuntimeException(errorMsg != null ? errorMsg : "Transfer execution failed: " + e.getMessage(), e);
         }
     }
 
