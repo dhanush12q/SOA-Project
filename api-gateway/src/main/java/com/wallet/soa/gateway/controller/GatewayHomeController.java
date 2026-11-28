@@ -17,45 +17,16 @@ import java.util.Map;
 @RestController
 public class GatewayHomeController {
 
-    @Value("${FRONTEND_URL:http://localhost:5173}")
+    @Value("${FRONTEND_URL:/login}")
     private String frontendUrl;
 
-    @Value("${EUREKA_SERVER_URL:http://localhost:8761}")
+    @Value("${EUREKA_SERVER_URL:/eureka/}")
     private String eurekaUrl;
-
-    @Value("${AUTH_SERVICE_URL:http://localhost:8081}")
-    private String authServiceUrl;
-
-    @Value("${USER_SERVICE_URL:http://localhost:8082}")
-    private String userServiceUrl;
-
-    @Value("${WALLET_SERVICE_URL:http://localhost:8083}")
-    private String walletServiceUrl;
-
-    @Value("${TRANSACTION_SERVICE_URL:http://localhost:8084}")
-    private String transactionServiceUrl;
-
-    @Value("${LEDGER_SERVICE_URL:http://localhost:8085}")
-    private String ledgerServiceUrl;
-
-    @Value("${NOTIFICATION_SERVICE_URL:http://localhost:8086}")
-    private String notificationServiceUrl;
-
-    private String getFrontendLoginUrl() {
-        String base = frontendUrl != null ? frontendUrl.replaceAll("/+$", "") : "http://localhost:5173";
-        return base + "/login";
-    }
-
-    private String cleanEurekaUrl() {
-        if (eurekaUrl == null) return "http://localhost:8761";
-        return eurekaUrl.replace("/eureka/", "").replace("/eureka", "");
-    }
 
     /**
      * Root endpoint on API Gateway (Port 8080)
      * - If Accept header is JSON, returns system status overview.
-     * - If ?direct=true is passed, issues an immediate HTTP 302 redirect to React Login.
-     * - Otherwise renders the Gateway Services Portal.
+     * - Otherwise renders the Gateway Services Portal (the 9 cards).
      */
     @GetMapping(value = "/")
     public Mono<ResponseEntity<?>> home(
@@ -69,13 +40,13 @@ public class GatewayHomeController {
 
         if (direct) {
             return Mono.just(ResponseEntity.status(HttpStatus.FOUND)
-                    .location(URI.create(getFrontendLoginUrl()))
+                    .location(URI.create("/login"))
                     .build());
         }
 
         return Mono.just(ResponseEntity.ok()
                 .contentType(MediaType.TEXT_HTML)
-                .body(buildPortalHtml(false)));
+                .body(buildPortalHtml()));
     }
 
     /**
@@ -83,16 +54,16 @@ public class GatewayHomeController {
      */
     @GetMapping(value = "/portal", produces = MediaType.TEXT_HTML_VALUE)
     public Mono<String> portal() {
-        return Mono.just(buildPortalHtml(false));
+        return Mono.just(buildPortalHtml());
     }
 
     /**
-     * Direct 302 redirect to Frontend Login at /app or /login
+     * Direct 302 redirect to Frontend Login at /app
      */
-    @GetMapping(value = {"/app", "/login"})
+    @GetMapping(value = "/app")
     public Mono<ResponseEntity<Void>> app() {
         return Mono.just(ResponseEntity.status(HttpStatus.FOUND)
-                .location(URI.create(getFrontendLoginUrl()))
+                .location(URI.create("/login"))
                 .build());
     }
 
@@ -110,16 +81,16 @@ public class GatewayHomeController {
         map.put("gateway", "Spring Cloud Gateway");
         map.put("gatewayPort", 8080);
         map.put("status", "UP");
-        map.put("frontendUrl", getFrontendLoginUrl());
-        map.put("eurekaUrl", cleanEurekaUrl());
+        map.put("frontendUrl", "/login");
+        map.put("eurekaUrl", "/eureka/");
 
         Map<String, String> swaggerDocs = new LinkedHashMap<>();
-        swaggerDocs.put("authService", authServiceUrl + "/swagger-ui.html");
-        swaggerDocs.put("userService", userServiceUrl + "/swagger-ui.html");
-        swaggerDocs.put("walletService", walletServiceUrl + "/swagger-ui.html");
-        swaggerDocs.put("transactionService", transactionServiceUrl + "/swagger-ui.html");
-        swaggerDocs.put("ledgerService", ledgerServiceUrl + "/swagger-ui.html");
-        swaggerDocs.put("notificationService", notificationServiceUrl + "/swagger-ui.html");
+        swaggerDocs.put("authService", "/swagger/auth/swagger-ui.html");
+        swaggerDocs.put("userService", "/swagger/user/swagger-ui.html");
+        swaggerDocs.put("walletService", "/swagger/wallet/swagger-ui.html");
+        swaggerDocs.put("transactionService", "/swagger/transaction/swagger-ui.html");
+        swaggerDocs.put("ledgerService", "/swagger/ledger/swagger-ui.html");
+        swaggerDocs.put("notificationService", "/swagger/notification/swagger-ui.html");
         map.put("swaggerDocumentation", swaggerDocs);
 
         Map<String, String> actuator = new LinkedHashMap<>();
@@ -130,10 +101,7 @@ public class GatewayHomeController {
         return map;
     }
 
-    private String buildPortalHtml(boolean autoRedirect) {
-        String targetLoginUrl = getFrontendLoginUrl();
-        String displayEurekaUrl = cleanEurekaUrl();
-
+    private String buildPortalHtml() {
         return "<!DOCTYPE html>\n" +
                 "<html lang=\"en\">\n" +
                 "<head>\n" +
@@ -180,7 +148,7 @@ public class GatewayHomeController {
                 "<body>\n" +
                 "  <div class=\"container\">\n" +
                 "    <header>\n" +
-                "      <span class=\"badge\">API GATEWAY ACTIVE</span>\n" +
+                "      <span class=\"badge\">API GATEWAY & SERVICES PORTAL</span>\n" +
                 "      <h1>Fault-Tolerant Digital Wallet & Real-Time Financial Ledger</h1>\n" +
                 "      <p class=\"subtitle\">Service-Oriented Architecture (SOA) Microservices Platform</p>\n" +
                 "    </header>\n" +
@@ -191,7 +159,7 @@ public class GatewayHomeController {
                 "          <span class=\"port-tag\">PORT 5173</span>\n" +
                 "        </div>\n" +
                 "        <p>Interactive single-page digital wallet application with live balance updates, money transfers, and transaction ledger.</p>\n" +
-                "        <a href=\"" + targetLoginUrl + "\" class=\"action-btn\" style=\"display: inline-block;\">Open Login Page &rarr;</a>\n" +
+                "        <a href=\"/login\" class=\"action-btn\" style=\"display: inline-block;\">Open Web Application (Login) &rarr;</a>\n" +
                 "      </div>\n" +
                 "      <div class=\"card\">\n" +
                 "        <div class=\"card-header\">\n" +
@@ -199,7 +167,7 @@ public class GatewayHomeController {
                 "          <span class=\"port-tag\">PORT 8761</span>\n" +
                 "        </div>\n" +
                 "        <p>Spring Cloud Netflix Eureka dashboard tracking heartbeats, service instances, and cluster health in real time.</p>\n" +
-                "        <a href=\"" + displayEurekaUrl + "\" target=\"_blank\" class=\"card-link\">Open Eureka Dashboard &rarr;</a>\n" +
+                "        <a href=\"/eureka/\" target=\"_blank\" class=\"card-link\">Open Eureka Dashboard &rarr;</a>\n" +
                 "      </div>\n" +
                 "      <div class=\"card\">\n" +
                 "        <div class=\"card-header\">\n" +
@@ -207,7 +175,7 @@ public class GatewayHomeController {
                 "          <span class=\"port-tag\">PORT 8081</span>\n" +
                 "        </div>\n" +
                 "        <p>JWT authentication, token issuance, refresh lifecycle, and user registration endpoints.</p>\n" +
-                "        <a href=\"" + authServiceUrl + "/swagger-ui.html\" target=\"_blank\" class=\"card-link\">Open Auth Swagger &rarr;</a>\n" +
+                "        <a href=\"/swagger/auth/swagger-ui.html\" target=\"_blank\" class=\"card-link\">Open Auth Swagger &rarr;</a>\n" +
                 "      </div>\n" +
                 "      <div class=\"card\">\n" +
                 "        <div class=\"card-header\">\n" +
@@ -215,7 +183,7 @@ public class GatewayHomeController {
                 "          <span class=\"port-tag\">PORT 8082</span>\n" +
                 "        </div>\n" +
                 "        <p>User KYC verification, customer profiles, and personal identity records management.</p>\n" +
-                "        <a href=\"" + userServiceUrl + "/swagger-ui.html\" target=\"_blank\" class=\"card-link\">Open User Swagger &rarr;</a>\n" +
+                "        <a href=\"/swagger/user/swagger-ui.html\" target=\"_blank\" class=\"card-link\">Open User Swagger &rarr;</a>\n" +
                 "      </div>\n" +
                 "      <div class=\"card\">\n" +
                 "        <div class=\"card-header\">\n" +
@@ -223,7 +191,7 @@ public class GatewayHomeController {
                 "          <span class=\"port-tag\">PORT 8083</span>\n" +
                 "        </div>\n" +
                 "        <p>Pessimistic-locked balance checks, atomic debit/credit operations, and wallet lifecycle management.</p>\n" +
-                "        <a href=\"" + walletServiceUrl + "/swagger-ui.html\" target=\"_blank\" class=\"card-link\">Open Wallet Swagger &rarr;</a>\n" +
+                "        <a href=\"/swagger/wallet/swagger-ui.html\" target=\"_blank\" class=\"card-link\">Open Wallet Swagger &rarr;</a>\n" +
                 "      </div>\n" +
                 "      <div class=\"card\">\n" +
                 "        <div class=\"card-header\">\n" +
@@ -231,7 +199,7 @@ public class GatewayHomeController {
                 "          <span class=\"port-tag\">PORT 8084</span>\n" +
                 "        </div>\n" +
                 "        <p>Distributed fund transfer orchestration with Resilience4j Circuit Breaker, Retry, and idempotency safeguards.</p>\n" +
-                "        <a href=\"" + transactionServiceUrl + "/swagger-ui.html\" target=\"_blank\" class=\"card-link\">Open Transaction Swagger &rarr;</a>\n" +
+                "        <a href=\"/swagger/transaction/swagger-ui.html\" target=\"_blank\" class=\"card-link\">Open Transaction Swagger &rarr;</a>\n" +
                 "      </div>\n" +
                 "      <div class=\"card\">\n" +
                 "        <div class=\"card-header\">\n" +
@@ -239,7 +207,7 @@ public class GatewayHomeController {
                 "          <span class=\"port-tag\">PORT 8085</span>\n" +
                 "        </div>\n" +
                 "        <p>Double-entry bookkeeping journal entries, audit trail invariants (Debit = Credit), and immutability rules.</p>\n" +
-                "        <a href=\"" + ledgerServiceUrl + "/swagger-ui.html\" target=\"_blank\" class=\"card-link\">Open Ledger Swagger &rarr;</a>\n" +
+                "        <a href=\"/swagger/ledger/swagger-ui.html\" target=\"_blank\" class=\"card-link\">Open Ledger Swagger &rarr;</a>\n" +
                 "      </div>\n" +
                 "      <div class=\"card\">\n" +
                 "        <div class=\"card-header\">\n" +
@@ -247,7 +215,7 @@ public class GatewayHomeController {
                 "          <span class=\"port-tag\">PORT 8086</span>\n" +
                 "        </div>\n" +
                 "        <p>Real-time event logging, audit alerts, and customer transaction notifications.</p>\n" +
-                "        <a href=\"" + notificationServiceUrl + "/swagger-ui.html\" target=\"_blank\" class=\"card-link\">Open Notification Swagger &rarr;</a>\n" +
+                "        <a href=\"/swagger/notification/swagger-ui.html\" target=\"_blank\" class=\"card-link\">Open Notification Swagger &rarr;</a>\n" +
                 "      </div>\n" +
                 "      <div class=\"card\">\n" +
                 "        <div class=\"card-header\">\n" +
