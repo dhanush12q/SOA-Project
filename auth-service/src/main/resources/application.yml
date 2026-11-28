@@ -23,7 +23,7 @@ spring:
 eureka:
   client:
     service-url:
-      defaultZone: ${EUREKA_SERVER_URL:http://localhost:8761/eureka/}
+      defaultZone: ${EUREKA_SERVER_URL:http://service-registry.railway.internal:8761/eureka/}
   instance:
     prefer-ip-address: true
 
@@ -55,4 +55,4 @@ management:
 
 # URL of user-service for cross-service user profile sync on registration
 user-service:
-  url: ${USER_SERVICE_URL:http://localhost:8082}
+  url: ${USER_SERVICE_URL:http://user-service.railway.internal:8082}

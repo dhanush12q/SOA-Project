@@ -9,4 +9,4 @@ FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 COPY --from=builder /app/service-registry/target/service-registry-*.jar app.jar
 EXPOSE 8761
-ENTRYPOINT ["sh", "-c", "java -Dserver.port=${PORT:-8761} -Deureka.instance.hostname=${RAILWAY_PUBLIC_DOMAIN:-localhost} -jar app.jar"]
+ENTRYPOINT ["sh", "-c", "java -Dserver.port=${PORT:-8761} -Deureka.instance.hostname=${RAILWAY_PRIVATE_DOMAIN:-localhost} -Deureka.client.service-url.defaultZone=http://${RAILWAY_PRIVATE_DOMAIN:-localhost}:${PORT:-8761}/eureka/ -jar app.jar"]
