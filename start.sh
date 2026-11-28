@@ -6,10 +6,16 @@ echo "============================================="
 echo " Starting FinLedger API Gateway on port ${PORT}..."
 echo "============================================="
 
-JAR_FILE="api-gateway/target/api-gateway-1.0.0-SNAPSHOT.jar"
+# Ensure target/app.jar exists for default platform glob matching
+mkdir -p target
+if [ -f "api-gateway/target/api-gateway-1.0.0-SNAPSHOT.jar" ]; then
+    cp api-gateway/target/api-gateway-1.0.0-SNAPSHOT.jar target/app.jar
+fi
+
+JAR_FILE="target/app.jar"
 
 if [ ! -f "$JAR_FILE" ]; then
-    echo "JAR not found at $JAR_FILE, searching for built jars..."
+    echo "target/app.jar not found, searching for built jars..."
     JAR_FILE=$(find . -name "*.jar" ! -name "*original*" | grep -E "gateway|registry|service" | head -n 1)
 fi
 
