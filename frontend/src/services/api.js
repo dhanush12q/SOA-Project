@@ -1,8 +1,12 @@
 import axios from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL !== undefined
-  ? import.meta.env.VITE_API_BASE_URL
-  : (typeof window !== 'undefined' && window.location.port === '5173' ? 'http://localhost:8080' : '');
+// In production, always use relative path '' so requests go to the same origin (Nginx reverse proxy).
+// Only use http://localhost:8080 during local Vite dev server on port 5173.
+const isDev = typeof window !== 'undefined' && 
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') && 
+  window.location.port === '5173';
+
+const API_BASE_URL = isDev ? 'http://localhost:8080' : '';
 
 const api = axios.create({
   baseURL: API_BASE_URL,
