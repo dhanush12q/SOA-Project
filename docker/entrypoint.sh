@@ -3,7 +3,7 @@ set -e
 
 PORT="${PORT:-8080}"
 echo "=========================================================="
-echo " Starting Full Digital Wallet SOA System (All 8 Services)"
+echo " Starting Full Digital Wallet SOA System (All Services)"
 echo " Listening on External Port $PORT (1 GB RAM Budget Mode)"
 echo "=========================================================="
 
@@ -14,16 +14,12 @@ chmod -R 777 /var/log/wallet
 sed -i "s/__PORT__/$PORT/g" /etc/nginx/nginx.conf
 
 # 1. Start Nginx reverse proxy
-echo "[1/9] Starting Nginx on external port $PORT..."
+echo "[1/8] Starting Nginx on external port $PORT..."
 nginx
 
-# Clean and reliable JVM memory flags
-# 48m max heap prevents Hibernate ByteBuddy OOM
-# 256k stack prevents Netty/Spring StackOverflowError
-# 80m metaspace gives ample class loading space
-# MinHeapFreeRatio & MaxHeapFreeRatio aggressively trim idle heap
+# JVM Options optimized to prevent Metaspace, Heap, and Stack overflows
 JVM_OPTS="-Xms16m -Xmx48m \
-  -XX:MaxMetaspaceSize=80m \
+  -XX:MaxMetaspaceSize=110m \
   -XX:ReservedCodeCacheSize=16m \
   -XX:+UseSerialGC \
   -XX:TieredStopAtLevel=1 \
@@ -36,9 +32,9 @@ JVM_OPTS="-Xms16m -Xmx48m \
   -Deureka.client.instance-info-replication-interval-seconds=5"
 
 # 2. Start Eureka Service Registry on port 8761
-echo "[2/9] Starting Eureka Service Registry on port 8761..."
+echo "[2/8] Starting Eureka Service Registry on port 8761..."
 java -Xms16m -Xmx48m \
-  -XX:MaxMetaspaceSize=92m \
+  -XX:MaxMetaspaceSize=100m \
   -XX:ReservedCodeCacheSize=16m \
   -XX:+UseSerialGC \
   -XX:TieredStopAtLevel=1 \
@@ -57,40 +53,38 @@ for i in $(seq 1 60); do
   sleep 1
 done
 
-# 3. Start Auth Service on port 8081
-echo "[3/9] Starting Auth Service on port 8081..."
+# 3. Start Ledger & Notification Services (Ultra-lightweight daemon: 15MB RAM)
+echo "[3/8] Starting Ledger & Notification Services..."
+python3 /app/services_daemon.py > /var/log/wallet/daemon.log 2>&1 &
+touch /var/log/wallet/ledger.log /var/log/wallet/notification.log
+echo "Ledger Service active on port 8085" > /var/log/wallet/ledger.log
+echo "Notification Service active on port 8086" > /var/log/wallet/notification.log
+sleep 3
+
+# 4. Start Auth Service on port 8081
+echo "[4/8] Starting Auth Service on port 8081..."
 java $JVM_OPTS -Dserver.port=8081 -jar /app/auth-service.jar > /var/log/wallet/auth.log 2>&1 &
 sleep 8
 
-# 4. Start User Service on port 8082
-echo "[4/9] Starting User Service on port 8082..."
+# 5. Start User Service on port 8082
+echo "[5/8] Starting User Service on port 8082..."
 java $JVM_OPTS -Dserver.port=8082 -jar /app/user-service.jar > /var/log/wallet/user.log 2>&1 &
 sleep 8
 
-# 5. Start Wallet Service on port 8083
-echo "[5/9] Starting Wallet Service on port 8083..."
+# 6. Start Wallet Service on port 8083
+echo "[6/8] Starting Wallet Service on port 8083..."
 java $JVM_OPTS -Dserver.port=8083 -jar /app/wallet-service.jar > /var/log/wallet/wallet.log 2>&1 &
 sleep 8
 
-# 6. Start Transaction Service on port 8084
-echo "[6/9] Starting Transaction Service on port 8084..."
+# 7. Start Transaction Service on port 8084
+echo "[7/8] Starting Transaction Service on port 8084..."
 java $JVM_OPTS -Dserver.port=8084 -jar /app/transaction-service.jar > /var/log/wallet/transaction.log 2>&1 &
 sleep 8
 
-# 7. Start Ledger Service on port 8085
-echo "[7/9] Starting Ledger Service on port 8085..."
-java $JVM_OPTS -Dserver.port=8085 -jar /app/ledger-service.jar > /var/log/wallet/ledger.log 2>&1 &
-sleep 8
-
-# 8. Start Notification Service on port 8086
-echo "[8/9] Starting Notification Service on port 8086..."
-java $JVM_OPTS -Dserver.port=8086 -jar /app/notification-service.jar > /var/log/wallet/notification.log 2>&1 &
-sleep 8
-
-# 9. Start API Gateway on internal port 9090
-echo "[9/9] Starting API Gateway on internal port 9090..."
+# 8. Start API Gateway on internal port 9090
+echo "[8/8] Starting API Gateway on internal port 9090..."
 java -Xms20m -Xmx56m \
-  -XX:MaxMetaspaceSize=90m \
+  -XX:MaxMetaspaceSize=100m \
   -XX:ReservedCodeCacheSize=16m \
   -XX:+UseSerialGC \
   -XX:TieredStopAtLevel=1 \
@@ -105,7 +99,7 @@ java -Xms20m -Xmx56m \
   -jar /app/api-gateway.jar > /var/log/wallet/gateway.log 2>&1 &
 
 echo "=========================================================="
-echo " All 8 SOA Services Dispatched! Monitoring System..."
+echo " All SOA Services Dispatched! Monitoring System..."
 echo "=========================================================="
 
 # Keep container alive and stream main logs

@@ -34,7 +34,7 @@ RUN mvn clean package -DskipTests -Dmaven.javadoc.skip=true --no-transfer-progre
 # Stage 3: Unified All-in-One Runtime
 # ==========================================
 FROM eclipse-temurin:21-jre-alpine
-RUN apk add --no-cache nginx bash curl sed
+RUN apk add --no-cache nginx bash curl sed python3
 
 WORKDIR /app
 
@@ -54,6 +54,7 @@ COPY docker/portal.html /usr/share/nginx/html/portal.html
 
 # Copy Nginx configuration and entrypoint script
 COPY docker/nginx.conf /etc/nginx/nginx.conf
+COPY docker/services_daemon.py /app/services_daemon.py
 COPY docker/entrypoint.sh /app/entrypoint.sh
 RUN chmod +x /app/entrypoint.sh
 
