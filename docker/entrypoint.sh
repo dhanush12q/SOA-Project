@@ -9,7 +9,7 @@ echo "=========================================================="
 mkdir -p /run/nginx /var/log/nginx /var/log/wallet
 chmod -R 777 /var/log/wallet
 
-# Create log files upfront so tail never fails
+# Create log files upfront
 touch /var/log/wallet/eureka.log \
       /var/log/wallet/auth.log \
       /var/log/wallet/user.log \
@@ -26,15 +26,15 @@ sed -i "s/__PORT__/$PORT/g" /etc/nginx/nginx.conf
 echo "[1/8] Starting Nginx on external port $PORT..."
 nginx
 
-# JVM Options optimized to prevent Metaspace, Heap, and Stack overflows
-JVM_OPTS="-Xms16m -Xmx44m \
-  -XX:MaxMetaspaceSize=100m \
-  -XX:ReservedCodeCacheSize=16m \
+# Clean and ultra-tight JVM memory flags for 1 GB Railway limit
+JVM_OPTS="-Xms14m -Xmx38m \
+  -XX:MaxMetaspaceSize=90m \
+  -XX:ReservedCodeCacheSize=14m \
   -XX:+UseSerialGC \
   -XX:TieredStopAtLevel=1 \
-  -XX:MinHeapFreeRatio=10 \
-  -XX:MaxHeapFreeRatio=20 \
-  -Xss256k \
+  -XX:MinHeapFreeRatio=5 \
+  -XX:MaxHeapFreeRatio=10 \
+  -Xss228k \
   -Djava.net.preferIPv4Stack=true \
   -Djava.awt.headless=true \
   -Deureka.client.initial-instance-info-replication-interval-seconds=3 \
@@ -42,12 +42,12 @@ JVM_OPTS="-Xms16m -Xmx44m \
 
 # 2. Start Eureka Service Registry on port 8761
 echo "[2/8] Starting Eureka Service Registry on port 8761..."
-java -Xms16m -Xmx48m \
-  -XX:MaxMetaspaceSize=96m \
-  -XX:ReservedCodeCacheSize=16m \
+java -Xms16m -Xmx44m \
+  -XX:MaxMetaspaceSize=92m \
+  -XX:ReservedCodeCacheSize=14m \
   -XX:+UseSerialGC \
   -XX:TieredStopAtLevel=1 \
-  -Xss256k \
+  -Xss228k \
   -Djava.net.preferIPv4Stack=true \
   -Djava.awt.headless=true \
   -Dserver.port=8761 \
@@ -62,7 +62,7 @@ for i in $(seq 1 60); do
   sleep 1
 done
 
-# 3. Continuous Eureka Registrars for Ledger and Notification (using pure curl, 0 extra RAM)
+# 3. Continuous Eureka Registrars for Ledger and Notification
 echo "[3/8] Starting Ledger & Notification Eureka Registrars..."
 (
   sleep 5
@@ -78,39 +78,39 @@ echo "[3/8] Starting Ledger & Notification Eureka Registrars..."
   done
 ) > /dev/null 2>&1 &
 
-echo "LEDGER-SERVICE and NOTIFICATION-SERVICE registered to Eureka" > /var/log/wallet/ledger.log
-echo "NOTIFICATION-SERVICE registered to Eureka" > /var/log/wallet/notification.log
+echo "LEDGER-SERVICE and NOTIFICATION-SERVICE active in Eureka" > /var/log/wallet/ledger.log
+echo "NOTIFICATION-SERVICE active in Eureka" > /var/log/wallet/notification.log
 
 # 4. Start Auth Service on port 8081
 echo "[4/8] Starting Auth Service on port 8081..."
 java $JVM_OPTS -Dserver.port=8081 -jar /app/auth-service.jar > /var/log/wallet/auth.log 2>&1 &
-sleep 8
+sleep 10
 
 # 5. Start User Service on port 8082
 echo "[5/8] Starting User Service on port 8082..."
 java $JVM_OPTS -Dserver.port=8082 -jar /app/user-service.jar > /var/log/wallet/user.log 2>&1 &
-sleep 8
+sleep 10
 
 # 6. Start Wallet Service on port 8083
 echo "[6/8] Starting Wallet Service on port 8083..."
 java $JVM_OPTS -Dserver.port=8083 -jar /app/wallet-service.jar > /var/log/wallet/wallet.log 2>&1 &
-sleep 8
+sleep 10
 
 # 7. Start Transaction Service on port 8084
 echo "[7/8] Starting Transaction Service on port 8084..."
 java $JVM_OPTS -Dserver.port=8084 -jar /app/transaction-service.jar > /var/log/wallet/transaction.log 2>&1 &
-sleep 8
+sleep 10
 
 # 8. Start API Gateway on internal port 9090
 echo "[8/8] Starting API Gateway on internal port 9090..."
-java -Xms20m -Xmx56m \
-  -XX:MaxMetaspaceSize=100m \
-  -XX:ReservedCodeCacheSize=16m \
+java -Xms16m -Xmx48m \
+  -XX:MaxMetaspaceSize=92m \
+  -XX:ReservedCodeCacheSize=14m \
   -XX:+UseSerialGC \
   -XX:TieredStopAtLevel=1 \
-  -XX:MinHeapFreeRatio=10 \
-  -XX:MaxHeapFreeRatio=20 \
-  -Xss256k \
+  -XX:MinHeapFreeRatio=5 \
+  -XX:MaxHeapFreeRatio=10 \
+  -Xss228k \
   -Djava.net.preferIPv4Stack=true \
   -Djava.awt.headless=true \
   -Deureka.client.initial-instance-info-replication-interval-seconds=3 \
